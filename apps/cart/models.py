@@ -9,7 +9,7 @@ from apps.core.models import TimeStampedModel
 
 
 class Cart(TimeStampedModel):
-    """A signed-in customer has one cart. A guest cart has no user; the session holds its id."""
+    """A signed-in customer has one cart. A guest cart is found by its Django session key."""
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -18,6 +18,15 @@ class Cart(TimeStampedModel):
         on_delete=models.CASCADE,
         related_name="cart",
     )
+    session_key = models.CharField(max_length=40, null=True, blank=True, unique=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(user__isnull=False) | Q(session_key__isnull=False),
+                name="cart_has_an_owner",
+            ),
+        ]
 
     def __str__(self):
         return f"Cart {self.pk}"
@@ -33,7 +42,7 @@ class CartItem(TimeStampedModel):
     product = models.ForeignKey("catalog.Product", on_delete=models.PROTECT, related_name="cart_items")
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     hold_status = models.CharField(max_length=12, choices=HoldStatus.choices, default=HoldStatus.HELD)
-    reserved_until = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True, help_text="When this reservation ends.")
 
     class Meta:
         constraints = [

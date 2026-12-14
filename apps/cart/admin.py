@@ -12,5 +12,5 @@ class CartAdmin(ReadOnlyAdmin):
 @admin.register(CartItem)
 class CartItemAdmin(ReadOnlyAdmin):
     # Reservations change only through the cart services and the stock service.
-    list_display = ("cart", "product", "quantity", "hold_status", "reserved_until")
+    list_display = ("cart", "product", "quantity", "hold_status", "expires_at")
     list_filter = ("hold_status",)
