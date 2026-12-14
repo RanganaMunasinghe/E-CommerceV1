@@ -126,14 +126,14 @@ Holds are recorded explicitly † so that each is released or transferred exactl
 
 | Record | Fields † |
 |---|---|
-| `CartItem` (one per cart and product) | `quantity`; `hold_status`: HELD, RELEASED or TRANSFERRED; `reserved_until` |
+| `CartItem` (one per cart and product) | `quantity`; `hold_status`: HELD, RELEASED or TRANSFERRED; `expires_at` |
 | `Order` | `stock_status`: HELD, COMMITTED or RELEASED; `placed_at`; `payment_due_at` (PayHere only); `cancel_reason`: CUSTOMER, STAFF or PAYMENT_EXPIRED |
 
 | Event | Change |
 |---|---|
-| Add to cart | Reserve; item HELD, `reserved_until` = now + 15 minutes |
+| Add to cart | Reserve; item HELD, `expires_at` = now + 15 minutes |
 | Change quantity | Reserve or release the difference |
-| Cart activity | `reserved_until` refreshed for all unexpired HELD items |
+| Cart activity | `expires_at` refreshed for all unexpired HELD items |
 | Item removed, or expired hold cleaned up | HELD → RELEASED; stock released once |
 | Checkout | Item HELD → TRANSFERRED; no stock change |
 | COD order placed | Order stock COMMITTED; no payment timeout |
@@ -144,7 +144,7 @@ Holds are recorded explicitly † so that each is released or transferred exactl
 
 **Cart activity** † means a `POST` that adds, changes or removes an item or starts checkout, or logging in with a cart. Viewing the cart and stock polling are not activity and refresh nothing.
 
-**Expired holds cannot be refreshed.** A hold is valid only while `reserved_until` is later than now, whether or not cleanup has run. Adding that product again releases the old hold and makes a new reservation.
+**Expired holds cannot be refreshed.** A hold is valid only while `expires_at` is later than now, whether or not cleanup has run. Adding that product again releases the old hold and makes a new reservation.
 
 ## Concurrency
 

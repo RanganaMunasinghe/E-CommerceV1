@@ -2,7 +2,7 @@
 
 A reusable e-commerce website for Sri Lankan shops, built with Django. One codebase is configured for each client shop; it is never copied per client.
 
-> **Project status:** the roadmap is approved (14 December 2026). Phase 1 (foundation) is next. There is no application code yet, so the database, server and test commands work only after Phase 1.
+> **Project status:** the roadmap is approved (14 December 2026). Phase 1 (foundation) is built on branch `phase-1-foundation`, awaiting review before merge to `main`. The database, server and test commands below work on that branch.
 
 ## Planned features
 
@@ -36,21 +36,31 @@ A single Django project split into apps: `core`, `catalog`, `cart`, `orders`, `a
 
 ## Project structure
 
-Now:
-
 ```
 .
-├── .env.example       Template for your settings
+├── .github/workflows/ci.yml   Tests on PostgreSQL
+├── .env.example               Template for your settings
 ├── .gitignore
-├── CLAUDE.md          Project rules
+├── CLAUDE.md                  Project rules
 ├── README.md
 ├── ROADMAP.md
+├── manage.py
+├── pytest.ini
 ├── requirements.txt
+├── config/                    Settings (base, dev, prod), URLs, WSGI/ASGI
+├── apps/
+│   ├── core/                  Site settings, audit log
+│   ├── accounts/              Email-based users
+│   ├── catalog/               Categories, products, stock service, seed_demo
+│   ├── cart/                  Carts and cart items
+│   ├── orders/                Addresses, orders, stock movements
+│   ├── payments/              (Phase 6)
+│   └── privacy/               (Phase 6)
+├── templates/                 Base template and pages
+├── static/                    CSS and JavaScript
 └── docs/
     └── ARCHITECTURE.md
 ```
-
-Added by later phases: `manage.py`, `config/`, `apps/`, `templates/`, `static/`.
 
 ## Installation on Windows
 
