@@ -1,0 +1,27 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets (.env.example is meant to be committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Django local data and build output
+*.sqlite3
+media/
+staticfiles/
+*.log
+
+# Test output
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
