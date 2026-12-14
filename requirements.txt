@@ -1,0 +1,12 @@
+# Python 3.12. Exact pins so every machine gets the same versions.
+# Django stays on the 5.2 line (long-term support); do not jump to 6.x.
+
+Django==5.2.20
+djangorestframework==3.18.3
+drf-spectacular==0.30.0
+django-environ==0.14.0
+Pillow==13.0.0
+
+# Testing
+pytest==9.2.0
+pytest-django==4.14.0

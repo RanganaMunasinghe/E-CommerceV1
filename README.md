@@ -1,0 +1,159 @@
+# ecommerce-django
+
+A reusable e-commerce website for Sri Lankan shops, built with Django. One codebase is configured for each client shop; it is never copied per client.
+
+> **Project status:** the roadmap is approved (14 December 2026). Phase 1 (foundation) is next. There is no application code yet, so the database, server and test commands work only after Phase 1.
+
+## Planned features
+
+- Online storefront with categories, products, search and filters
+- Customer accounts, guest checkout and cash on delivery
+- Shopping cart that reserves stock for 15 minutes; unpaid PayHere orders hold stock for 30 minutes
+- Stock and order management through a staff dashboard
+- Staff review of late or duplicate payments; nothing is restored or refunded automatically
+- Payments through PayHere (sandbox) and delivery fees by district
+- Versioned REST API with documentation
+- Privacy tools related to Sri Lanka's Personal Data Protection Act
+- Per-shop name, logo, colours and currency (default LKR)
+
+The privacy text supplied with this project is a template, not legal advice.
+
+## Technology
+
+| Part | Choice |
+|---|---|
+| Language | Python 3.12 |
+| Framework | Django 5.2, Django REST Framework |
+| API docs | drf-spectacular |
+| Database | SQLite (development), PostgreSQL (production) |
+| Frontend | Django templates, plain CSS, vanilla JavaScript |
+| Tests | pytest, pytest-django |
+| Other | django-environ, Pillow |
+
+## Architecture
+
+A single Django project split into apps: `core`, `catalog`, `cart`, `orders`, `accounts`, `payments` and `privacy`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Project structure
+
+Now:
+
+```
+.
+├── .env.example       Template for your settings
+├── .gitignore
+├── CLAUDE.md          Project rules
+├── README.md
+├── ROADMAP.md
+├── requirements.txt
+└── docs/
+    └── ARCHITECTURE.md
+```
+
+Added by later phases: `manage.py`, `config/`, `apps/`, `templates/`, `static/`.
+
+## Installation on Windows
+
+You need [Python 3.12](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads). Run these commands in PowerShell.
+
+### 1. Get the code
+
+```powershell
+git clone https://github.com/RanganaMunasinghe/E-CommerceV1.git
+cd E-CommerceV1
+```
+
+### 2. Create and activate a virtual environment
+
+A virtual environment keeps this project's packages separate from the rest of your computer.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+Your prompt now starts with `(.venv)`. Activate it again in every new terminal.
+
+If PowerShell says running scripts is disabled, run this once and try again:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+### 3. Install dependencies
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### 4. Configure the environment
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Generate a secret key and paste it into `.env` as `DJANGO_SECRET_KEY`:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+`.env` holds your secrets. Git ignores it; never commit it.
+
+| Variable | Meaning |
+|---|---|
+| `DJANGO_SECRET_KEY` | Private key used by Django |
+| `DJANGO_DEBUG` | `True` locally, `False` in production |
+| `DJANGO_ALLOWED_HOSTS` | Host names the site answers to |
+| `DATABASE_URL` | Leave commented out to use SQLite |
+| `SITE_NAME`, `SITE_URL`, `CURRENCY` | Shop details |
+| `PAYHERE_SANDBOX`, `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET` | PayHere checkout (Phase 6) |
+| `PAYHERE_APP_ID`, `PAYHERE_APP_SECRET` | PayHere Retrieval API (Phase 6) |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | Mail server (production) |
+| `DEFAULT_FROM_EMAIL` | Sender address on shop email |
+
+#### Email in production *(from Phase 4)*
+
+In development, emails are printed in the terminal, so no mail server is needed. In production, set the `EMAIL_*` values and `DEFAULT_FROM_EMAIL` from your email provider. Port 587 normally uses `EMAIL_USE_TLS=True`. If your provider requires port 465, use `EMAIL_USE_SSL=True` instead; never enable both.
+
+#### PayHere *(from Phase 6)*
+
+Sandbox webhooks need a public HTTPS address. Live payment lookup needs your server's IP address whitelisted by PayHere, which affects the choice of host. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+### 5. Set up the database *(from Phase 1)*
+
+Development uses SQLite, so there is no database server to install.
+
+```powershell
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py seed_demo
+```
+
+### 6. Run the development server *(from Phase 1)*
+
+```powershell
+python manage.py runserver
+```
+
+Open <http://127.0.0.1:8000>. The admin is at <http://127.0.0.1:8000/admin/>.
+
+### 7. Run the tests *(from Phase 1)*
+
+```powershell
+pytest
+python manage.py check
+```
+
+## API documentation
+
+- OpenAPI schema *(from Phase 1)*: <http://127.0.0.1:8000/api/v1/schema/>
+- Interactive docs *(from Phase 2)*: <http://127.0.0.1:8000/api/v1/docs/>
+
+## Roadmap
+
+Seven development phases, from foundation to deployment, followed by MCP server work as a separate project. See [ROADMAP.md](ROADMAP.md).
+
+## Contributing
+
+One phase at a time, on a branch named `phase-N-name`, with [Conventional Commits](https://www.conventionalcommits.org/). Tests and `manage.py check` must pass before merging.
