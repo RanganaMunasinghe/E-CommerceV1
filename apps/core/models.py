@@ -37,6 +37,13 @@ class SiteSettings(TimeStampedModel):
         validators=[RegexValidator(r"^#[0-9a-fA-F]{6}$", "Use a 6-digit hex colour such as #1f6feb.")],
     )
     logo = models.ImageField(upload_to="branding/", blank=True)
+    contact_email = models.EmailField(blank=True)
+    contact_phone = models.CharField(max_length=30, blank=True)
+    delivery_info = models.TextField(blank=True, help_text="Shown to customers about delivery times and areas.")
+    low_stock_threshold = models.PositiveIntegerField(
+        default=5,
+        help_text="Products with this many units or fewer are listed as low stock.",
+    )
     guest_data_retention_days = models.PositiveIntegerField(
         null=True,
         blank=True,

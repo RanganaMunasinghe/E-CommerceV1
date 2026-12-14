@@ -52,3 +52,15 @@ def test_home_page_shows_the_shop_name(client):
 def test_schema_endpoint_responds(client):
     response = client.get("/api/v1/schema/")
     assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_site_settings_has_contact_delivery_and_low_stock_fields():
+    shop = SiteSettings.load()
+    assert shop.low_stock_threshold == 5
+    assert shop.contact_email == "" and shop.contact_phone == "" and shop.delivery_info == ""
+    shop.contact_email = "hello@example.com"
+    shop.low_stock_threshold = 3
+    shop.save()
+    shop.refresh_from_db()
+    assert shop.contact_email == "hello@example.com" and shop.low_stock_threshold == 3
