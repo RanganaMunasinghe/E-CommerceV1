@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site.site_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <style>:root { --brand: {{ site.primary_colour }}; }</style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-name" href="{% url 'home' %}">
+      {% if site.logo %}<img src="{{ site.logo.url }}" alt="{{ site.site_name }}" height="40">{% else %}{{ site.site_name }}{% endif %}
+    </a>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
