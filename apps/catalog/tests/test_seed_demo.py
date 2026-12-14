@@ -11,6 +11,7 @@ def test_seed_demo_creates_three_categories_and_twelve_stocked_products():
     assert Category.objects.count() == 3
     assert Product.objects.count() >= 12
     assert all(product.stock > 0 for product in Product.objects.all())
+    assert all(product.sku for product in Product.objects.all())
     assert StockMovement.objects.filter(reason=StockMovement.Reason.INITIAL).count() == Product.objects.count()
 
 

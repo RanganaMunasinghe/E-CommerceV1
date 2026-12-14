@@ -15,6 +15,7 @@ def product(db):
         category=category,
         name="Black Tea",
         slug="black-tea",
+        sku="TEA-BLK",
         price=Decimal("650.00"),
     )
 
@@ -93,7 +94,7 @@ def test_initial_stock_accepts_zero_but_not_negative(product):
     stock.set_initial_stock(product, 0)
     assert current_stock(product) == 0
     other = Product.objects.create(
-        category=product.category, name="Other", slug="other", price=Decimal("1.00")
+        category=product.category, name="Other", slug="other", sku="TEA-OTH", price=Decimal("1.00")
     )
     with pytest.raises(stock.InvalidQuantity):
         stock.set_initial_stock(other, -1)

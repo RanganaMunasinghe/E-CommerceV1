@@ -19,7 +19,7 @@ def customer(db):
 @pytest.fixture
 def product(db):
     category = Category.objects.create(name="Tea", slug="tea")
-    return Product.objects.create(category=category, name="Tea", slug="tea-1", price=Decimal("10.00"))
+    return Product.objects.create(category=category, name="Tea", slug="tea-1", sku="TEA-1", price=Decimal("10.00"))
 
 
 def test_there_are_25_districts_in_9_provinces():

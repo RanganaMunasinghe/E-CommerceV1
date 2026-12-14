@@ -17,7 +17,7 @@ class ProductAdminForm(forms.ModelForm):
 
     class Meta:
         model = Product
-        fields = ["category", "name", "slug", "description", "price", "is_active"]
+        fields = ["category", "name", "slug", "sku", "description", "price", "is_active"]
 
 
 class ProductImageInline(admin.TabularInline):
@@ -27,22 +27,24 @@ class ProductImageInline(admin.TabularInline):
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "is_active")
+    list_display = ("name", "parent", "slug", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
 
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     form = ProductAdminForm
-    list_display = ("name", "category", "price", "stock", "is_active")
+    list_display = ("name", "sku", "category", "price", "stock", "is_active")
     list_filter = ("is_active", "category")
-    search_fields = ("name", "slug")
+    search_fields = ("name", "slug", "sku")
     prepopulated_fields = {"slug": ("name",)}
     readonly_fields = ("stock",)
     inlines = [ProductImageInline]
 
     def get_fields(self, request, obj=None):
-        base = ["category", "name", "slug", "description", "price", "is_active"]
+        base = ["category", "name", "slug", "sku", "description", "price", "is_active"]
         return base + ["initial_stock"] if obj is None else base + ["stock"]
 
     def has_delete_permission(self, request, obj=None):
@@ -58,4 +60,4 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(ProductImage)
 class ProductImageAdmin(admin.ModelAdmin):
-    list_display = ("product", "alt_text", "sort_order")
+    list_display = ("product", "alt_text", "position")

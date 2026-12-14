@@ -6,6 +6,7 @@ Catalog imports nothing from other apps except core.
 
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
@@ -16,6 +17,14 @@ from apps.core.models import TimeStampedModel
 class Category(TimeStampedModel):
     name = models.CharField(max_length=120)
     slug = models.SlugField(max_length=140, unique=True)
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="children",
+        help_text="Optional parent category, for grouping. Leave empty for a top-level category.",
+    )
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -25,13 +34,19 @@ class Category(TimeStampedModel):
     def __str__(self):
         return self.name
 
+    def clean(self):
+        super().clean()
+        if self.parent_id and self.pk and self.parent_id == self.pk:
+            raise ValidationError({"parent": "A category cannot be its own parent."})
+
 
 class Product(TimeStampedModel):
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True)
+    sku = models.CharField(max_length=64, unique=True, help_text="Stock keeping unit: your own product code.")
     description = models.TextField(blank=True)
-    price = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
     stock = models.PositiveIntegerField(
         default=0,
         help_text="Available units. Changed only through the stock service.",
@@ -69,10 +84,10 @@ class ProductImage(TimeStampedModel):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField(upload_to="products/")
     alt_text = models.CharField(max_length=200, blank=True)
-    sort_order = models.PositiveSmallIntegerField(default=0)
+    position = models.PositiveSmallIntegerField(default=0, help_text="Display order; lower numbers come first.")
 
     class Meta:
-        ordering = ["sort_order", "id"]
+        ordering = ["position", "id"]
 
     def __str__(self):
         return f"Image for {self.product}"

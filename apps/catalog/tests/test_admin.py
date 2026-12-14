@@ -32,6 +32,7 @@ def test_admin_add_product_sets_initial_stock_through_the_stock_service(staff_cl
         "category": tea.pk,
         "name": "Green Tea",
         "slug": "green-tea",
+        "sku": "GT-001",
         "description": "",
         "price": "500.00",
         "is_active": "on",
@@ -49,11 +50,12 @@ def test_admin_add_product_sets_initial_stock_through_the_stock_service(staff_cl
 
 @pytest.mark.django_db
 def test_admin_edit_cannot_change_stock(staff_client, tea):
-    product = Product.objects.create(category=tea, name="Tea", slug="tea-1", price="100.00", stock=5)
+    product = Product.objects.create(category=tea, name="Tea", slug="tea-1", sku="TEA-1", price="100.00", stock=5)
     data = {
         "category": tea.pk,
         "name": "Tea renamed",
         "slug": "tea-1",
+        "sku": "TEA-1",
         "description": "",
         "price": "100.00",
         "is_active": "on",
