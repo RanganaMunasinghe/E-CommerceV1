@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="manage">
+    <nav class="manage-nav">
+      <a href="{% url 'dashboard_home' %}">Dashboard</a>
+      <a href="{% url 'dashboard_order_list' %}">Orders</a>
+      <a href="{% url 'dashboard_product_list' %}">Products &amp; stock</a>
+      {% if is_shop_manager %}
+        <a href="{% url 'dashboard_category_list' %}">Categories</a>
+        <a href="{% url 'dashboard_customer_list' %}">Customers</a>
+        <a href="{% url 'dashboard_apikey_list' %}">API keys</a>
+      {% endif %}
+    </nav>
+    <div class="manage-content">
+      {% block manage_content %}{% endblock %}
+    </div>
+  </div>
+{% endblock %}

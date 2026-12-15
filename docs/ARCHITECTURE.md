@@ -443,6 +443,19 @@ Guest order lookup is a web form (order number and email), not part of the custo
 
 API keys are stored hashed †, scoped and revocable †. Every write made with a key is recorded in the audit log.
 
+### API key scopes
+
+| Scope | Allows |
+|---|---|
+| `orders:read` | `GET /api/v1/admin/orders/` |
+| `orders:write` | `PATCH /api/v1/admin/orders/<order_number>/status/` |
+| `products:read` | Reserved for a future read endpoint; no admin product list exists yet |
+| `products:write` | `PATCH /api/v1/admin/products/<slug>/` (price, `is_active`) |
+| `stock:write` | `POST /api/v1/admin/products/<slug>/stock-adjustments/` |
+| `reports:read` | `GET /api/v1/admin/reports/daily-sales/`, `GET /api/v1/admin/reports/low-stock/` |
+
+A key carries a JSON list of these scopes, set when it is created from `/manage/api-keys/` (Shop Manager only). Each admin endpoint checks for exactly the scope it needs; a key missing that scope gets a plain `403`, in the same shape as every other API error. The raw key is shown once, at creation, then discarded; only its SHA-256 hash and an 8-character prefix (for telling keys apart in a list) are stored. A revoked or inactive key fails authentication outright (`401`), before any scope is even considered.
+
 ## CSRF and request authentication
 
 | Request | Protection |

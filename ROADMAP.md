@@ -12,7 +12,7 @@ Decisions confirmed by the owner are stated without a mark. **†** marks a desi
 | 2 | Catalog | `phase-2-catalog` | **Merged** to `main`, tagged `phase-2` |
 | 3 | Cart and Stock | `phase-3-cart-stock` | **Merged** to `main`, tagged `phase-3` |
 | 4 | Accounts and Orders | `phase-4-accounts-orders` | **Merged** to `main`, tagged `phase-4` |
-| 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | Not started |
+| 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | In review |
 | 6 | PayHere, PDPA and Hardening | `phase-6-payments-privacy` | Not started |
 | 7 | Testing, Deployment and Documentation | `phase-7-release` | Not started |
 
@@ -185,6 +185,8 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 **Done when:** a guest and a registered customer can each place a COD order, receive the email, look it up and cancel it while PENDING.
 
 ## Phase 5: Admin Dashboard and API Keys
+
+**Status: In review** on branch `phase-5-dashboard-api`. Not merged, tagged, or started on Phase 6 yet.
 
 **Objective:** staff run the shop from a custom dashboard, and trusted programs use scoped API keys.
 

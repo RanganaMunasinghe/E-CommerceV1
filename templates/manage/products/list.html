@@ -1,0 +1,34 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}Products · {{ site.site_name }}{% endblock %}
+{% block manage_content %}
+  <h1>Products</h1>
+  {% if is_shop_manager %}
+    <p><a class="button" href="{% url 'dashboard_product_create' %}">Add product</a></p>
+  {% endif %}
+
+  <table class="cart-table">
+    <thead><tr><th>Name</th><th>SKU</th><th>Category</th><th>Price</th><th>Stock</th><th>Active</th></tr></thead>
+    <tbody>
+      {% for product in page_obj %}
+        <tr>
+          <td><a href="{% url 'dashboard_product_detail' product.slug %}">{{ product.name }}</a></td>
+          <td>{{ product.sku }}</td>
+          <td>{{ product.category.name }}</td>
+          <td>{{ product.price }}</td>
+          <td>{{ product.stock }}</td>
+          <td>{% if product.is_active %}Yes{% else %}No{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty">No products yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="pagination" aria-label="Pages">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

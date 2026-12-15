@@ -110,3 +110,47 @@ def test_ordinary_save_cannot_overwrite_a_stock_change(product):
     fresh = Product.objects.get(pk=product.pk)
     assert fresh.name == "Renamed"
     assert fresh.stock == 6
+
+
+# ---- manual adjustment (Phase 5; see docs/ARCHITECTURE.md, "Stock service") ----
+
+@pytest.mark.django_db
+def test_positive_adjustment_increases_stock_and_records_a_movement(product):
+    stock.set_initial_stock(product, 5)
+    stock.adjust(product, 3, note="Found extra units in the stockroom")
+    assert current_stock(product) == 8
+    movement = StockMovement.objects.get(product=product, reason=StockMovement.Reason.ADJUSTMENT)
+    assert movement.change == 3
+    assert movement.note == "Found extra units in the stockroom"
+
+
+@pytest.mark.django_db
+def test_negative_adjustment_decreases_stock(product):
+    stock.set_initial_stock(product, 5)
+    stock.adjust(product, -2, note="Damaged in storage")
+    assert current_stock(product) == 3
+
+
+@pytest.mark.django_db
+def test_negative_adjustment_cannot_take_stock_below_zero(product):
+    stock.set_initial_stock(product, 5)
+    with pytest.raises(stock.InsufficientStock):
+        stock.adjust(product, -6, note="Too many")
+    assert current_stock(product) == 5
+
+
+@pytest.mark.django_db
+def test_adjustment_requires_a_non_empty_reason(product):
+    stock.set_initial_stock(product, 5)
+    with pytest.raises(stock.AdjustmentReasonRequired):
+        stock.adjust(product, 2, note="")
+    with pytest.raises(stock.AdjustmentReasonRequired):
+        stock.adjust(product, 2, note="   ")
+    assert current_stock(product) == 5
+
+
+@pytest.mark.django_db
+def test_adjustment_cannot_be_zero(product):
+    stock.set_initial_stock(product, 5)
+    with pytest.raises(stock.InvalidQuantity):
+        stock.adjust(product, 0, note="No change")

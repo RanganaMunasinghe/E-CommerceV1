@@ -9,6 +9,7 @@
       {% for address in addresses %}
         <li>
           {{ address.full_name }}, {{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}, {{ address.city }}, {{ address.district }} &mdash; {{ address.phone }}
+          {% if address.is_default %}<strong>(default)</strong>{% endif %}
           <a href="{% url 'address_edit' address.pk %}">Edit</a>
           <form method="post" action="{% url 'address_delete' address.pk %}" style="display:inline">
             {% csrf_token %}

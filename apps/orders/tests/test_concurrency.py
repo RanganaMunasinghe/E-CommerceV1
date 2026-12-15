@@ -210,3 +210,93 @@ def test_two_concurrent_cancellations_of_the_same_order_release_stock_only_once(
     assert Product.objects.get(pk=product.pk).stock == 5
     order.refresh_from_db()
     assert order.status == Order.Status.CANCELLED
+
+
+@requires_postgres
+@pytest.mark.django_db(transaction=True)
+def test_staff_cancel_races_customer_cancel_of_the_same_order():
+    """A staff cancellation and the customer's own cancellation of the same
+    PENDING order at once. Both lock the Order row (see
+    docs/ARCHITECTURE.md, "Lock order"); whichever wins releases stock, and
+    the other finds it already CANCELLED (see "Races": "Cancellation and
+    payment confirmation" follows the same single-winner shape)."""
+    category = make_category("Tea", "tea")
+    product = make_product(category, "staff-vs-customer-cancel", units=5)
+    cart = Cart.objects.create(session_key="guest-staff-vs-customer")
+    cart_services.add_item(cart, product.id, 3)  # stock now 2
+    order = services.place_order(cart, address=ADDRESS, guest_email="guest@example.com")
+
+    barrier = threading.Barrier(2)
+
+    def do_customer_cancel():
+        barrier.wait(timeout=5)
+        try:
+            services.cancel_order(order, by=Order.CancelReason.CUSTOMER)
+            return "cancelled"
+        except services.CannotCancel:
+            return "already_cancelled"
+
+    def do_staff_cancel():
+        barrier.wait(timeout=5)
+        try:
+            services.cancel_order(order, by=Order.CancelReason.STAFF)
+            return "cancelled"
+        except services.CannotCancel:
+            return "already_cancelled"
+
+    results, errors = run_in_threads([do_customer_cancel, do_staff_cancel])
+
+    assert errors == [None, None]
+    assert sorted(results) == ["already_cancelled", "cancelled"]
+    # Stock was released by exactly one of the two attempts.
+    assert Product.objects.get(pk=product.pk).stock == 5
+    order.refresh_from_db()
+    assert order.status == Order.Status.CANCELLED
+
+
+@requires_postgres
+@pytest.mark.django_db(transaction=True)
+def test_two_staff_changing_the_same_order_at_once():
+    """Two staff act on the same PROCESSING order at the same instant: one
+    advances it to SHIPPED, the other cancels it. Both lock the Order row
+    under update_order_status, so only one of the two can apply; the loser
+    must see the order has already moved and be refused, never silently
+    overwritten (see docs/ARCHITECTURE.md, "Lock order")."""
+    category = make_category("Tea", "tea")
+    product = make_product(category, "two-staff-race", units=5)
+    cart = Cart.objects.create(session_key="guest-two-staff")
+    cart_services.add_item(cart, product.id, 2)  # stock now 3
+    order = services.place_order(cart, address=ADDRESS, guest_email="guest@example.com")
+    order.status = Order.Status.PROCESSING
+    order.save(update_fields=["status"])
+
+    barrier = threading.Barrier(2)
+
+    def do_ship():
+        barrier.wait(timeout=5)
+        try:
+            services.update_order_status(order, Order.Status.SHIPPED, by=Order.CancelReason.STAFF)
+            return "shipped"
+        except services.InvalidTransition:
+            return "rejected"
+
+    def do_cancel():
+        barrier.wait(timeout=5)
+        try:
+            services.update_order_status(order, Order.Status.CANCELLED, by=Order.CancelReason.STAFF)
+            return "cancelled"
+        except services.InvalidTransition:
+            return "rejected"
+
+    results, errors = run_in_threads([do_ship, do_cancel])
+
+    assert errors == [None, None]
+    # Exactly one of the two staff actions applied; the other was rejected
+    # because the order had already moved under its lock.
+    assert sorted(results) == ["rejected", "shipped"] or sorted(results) == ["cancelled", "rejected"]
+    order.refresh_from_db()
+    assert order.status in (Order.Status.SHIPPED, Order.Status.CANCELLED)
+    if order.status == Order.Status.CANCELLED:
+        assert Product.objects.get(pk=product.pk).stock == 5
+    else:
+        assert Product.objects.get(pk=product.pk).stock == 3

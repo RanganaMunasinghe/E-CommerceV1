@@ -9,7 +9,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 
 from apps.cart.api import CartItemDetailView, CartItemsView, CartView
+from apps.catalog.admin_api import AdminLowStockReportView, AdminProductDetailView, AdminProductStockAdjustmentView
 from apps.catalog.api import CategoryViewSet, ProductViewSet
+from apps.orders.admin_api import AdminDailySalesReportView, AdminOrdersView, AdminOrderStatusView
 from apps.orders.api import OrderDetailView, OrdersView
 
 # One router for every /api/v1/ endpoint. Each app adds its viewsets here.
@@ -30,7 +32,22 @@ urlpatterns = [
     path("api/v1/cart/items/<int:item_id>/", CartItemDetailView.as_view(), name="api-cart-item-detail"),
     path("api/v1/orders/", OrdersView.as_view(), name="api-orders"),
     path("api/v1/orders/<str:order_number>/", OrderDetailView.as_view(), name="api-order-detail"),
+    path("api/v1/admin/orders/", AdminOrdersView.as_view(), name="admin-api-orders"),
+    path(
+        "api/v1/admin/orders/<str:order_number>/status/",
+        AdminOrderStatusView.as_view(),
+        name="admin-api-order-status",
+    ),
+    path("api/v1/admin/products/<slug:slug>/", AdminProductDetailView.as_view(), name="admin-api-product-detail"),
+    path(
+        "api/v1/admin/products/<slug:slug>/stock-adjustments/",
+        AdminProductStockAdjustmentView.as_view(),
+        name="admin-api-product-stock-adjustments",
+    ),
+    path("api/v1/admin/reports/daily-sales/", AdminDailySalesReportView.as_view(), name="admin-api-daily-sales"),
+    path("api/v1/admin/reports/low-stock/", AdminLowStockReportView.as_view(), name="admin-api-low-stock"),
     path("api/v1/", include(api_v1_router.urls)),
+    path("manage/", include("apps.core.dashboard.urls")),
     path("", include("apps.accounts.urls")),
     path("", include("apps.cart.urls")),
     path("", include("apps.orders.urls")),

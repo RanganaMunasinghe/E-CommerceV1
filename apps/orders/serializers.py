@@ -55,6 +55,41 @@ class OrderSerializer(serializers.ModelSerializer):
         return _money_string(order.total)
 
 
+class AdminOrderSerializer(serializers.ModelSerializer):
+    """Admin API order representation: includes the internal status fields
+    staff and tools need that the customer-facing OrderSerializer omits."""
+
+    items = OrderItemSerializer(many=True, read_only=True)
+    subtotal = serializers.SerializerMethodField()
+    delivery_fee = serializers.SerializerMethodField()
+    total = serializers.SerializerMethodField()
+    customer_email = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = [
+            "order_number", "customer_email", "status", "payment_method", "payment_status",
+            "stock_status", "cancel_reason", "currency", "subtotal", "delivery_fee", "total",
+            "placed_at", "items",
+        ]
+
+    def get_subtotal(self, order):
+        return _money_string(order.subtotal)
+
+    def get_delivery_fee(self, order):
+        return _money_string(order.delivery_fee)
+
+    def get_total(self, order):
+        return _money_string(order.total)
+
+    def get_customer_email(self, order):
+        return order.user.email if order.user_id else order.guest_email
+
+
+class OrderStatusUpdateSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=Order.Status.choices)
+
+
 class CheckoutSerializer(serializers.Serializer):
     """Checkout from the caller's own cart. The API is for signed-in
     customers only (see docs/ARCHITECTURE.md); guest checkout is a web form."""

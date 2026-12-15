@@ -28,6 +28,10 @@ class InvalidQuantity(ValueError):
     """The quantity is not an acceptable whole number for this operation."""
 
 
+class AdjustmentReasonRequired(ValueError):
+    """A manual stock adjustment must always record why it was made."""
+
+
 def _whole_number(value, *, allow_zero):
     # bool is a subclass of int in Python, so exclude it explicitly.
     if isinstance(value, bool) or not isinstance(value, int):
@@ -74,6 +78,36 @@ def reserve(product, quantity, *, user=None, note=""):
             product_id=product.pk,
             change=-quantity,
             reason=StockMovement.Reason.RESERVE,
+            note=note,
+            created_by=user,
+        )
+    product.refresh_from_db(fields=["stock"])
+
+
+def adjust(product, delta, *, user=None, note):
+    """A manual staff correction, positive or negative. Never below zero.
+
+    Unlike reserve/release, delta carries its own sign because a correction
+    can go either way; it must still be a non-zero whole number, and a reason
+    is required so every correction can be explained later.
+    """
+    if isinstance(delta, bool) or not isinstance(delta, int) or delta == 0:
+        raise InvalidQuantity("The adjustment must be a non-zero whole number.")
+    if not note or not note.strip():
+        raise AdjustmentReasonRequired("A reason is required for a manual stock adjustment.")
+    with transaction.atomic():
+        if delta > 0:
+            updated = Product.objects.filter(pk=product.pk).update(stock=F("stock") + delta)
+        else:
+            updated = Product.objects.filter(pk=product.pk, stock__gte=-delta).update(stock=F("stock") + delta)
+        if updated == 0:
+            if not Product.objects.filter(pk=product.pk).exists():
+                raise Product.DoesNotExist("Product not found.")
+            raise InsufficientStock("Not enough stock for this adjustment.")
+        StockMovement.objects.create(
+            product_id=product.pk,
+            change=delta,
+            reason=StockMovement.Reason.ADJUSTMENT,
             note=note,
             created_by=user,
         )

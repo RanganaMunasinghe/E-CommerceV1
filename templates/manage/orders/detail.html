@@ -1,0 +1,44 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}Order {{ order.order_number }} · {{ site.site_name }}{% endblock %}
+{% block manage_content %}
+  <h1>Order {{ order.order_number }}</h1>
+  <p class="meta">
+    Customer: {{ order.user.email|default:order.guest_email }} &middot;
+    Status: {{ order.status }} &middot;
+    Payment: {{ order.payment_method }} / {{ order.payment_status }} &middot;
+    Stock: {{ order.stock_status }}
+  </p>
+  <p class="meta">
+    {{ order.shipping_full_name }}, {{ order.shipping_line1 }}
+    {% if order.shipping_line2 %}, {{ order.shipping_line2 }}{% endif %},
+    {{ order.shipping_city }}, {{ order.shipping_district }} &middot; {{ order.shipping_phone }}
+  </p>
+
+  <table class="cart-table">
+    <thead><tr><th>Product</th><th>Unit price</th><th>Qty</th><th>Line total</th></tr></thead>
+    <tbody>
+      {% for item in order.items.all %}
+        <tr>
+          <td>{{ item.product_name }}</td>
+          <td>{{ item.unit_price }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ item.line_total }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="cart-subtotal">Total: {{ order.currency }} {{ order.total }}</p>
+
+  {% if next_statuses %}
+    <h2>Change status</h2>
+    <form method="post" action="{% url 'dashboard_order_update_status' order.order_number %}">
+      {% csrf_token %}
+      <select name="status">
+        {% for status in next_statuses %}
+          <option value="{{ status }}">{{ status }}</option>
+        {% endfor %}
+      </select>
+      <button class="button" type="submit">Apply</button>
+    </form>
+  {% endif %}
+{% endblock %}

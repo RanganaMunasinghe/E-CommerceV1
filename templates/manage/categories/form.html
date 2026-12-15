@@ -1,0 +1,10 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}{% if category %}Edit category{% else %}Add category{% endif %} · {{ site.site_name }}{% endblock %}
+{% block manage_content %}
+  <h1>{% if category %}Edit {{ category.name }}{% else %}Add category{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="button" type="submit">Save</button>
+  </form>
+{% endblock %}

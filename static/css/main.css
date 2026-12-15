@@ -112,3 +112,7 @@ h2 { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
   .listing { grid-template-columns: 240px 1fr; align-items: start; }
   .detail { grid-template-columns: 1fr 1fr; }
 }
+
+/* Staff dashboard (/manage/) */
+.manage-nav { display: flex; flex-wrap: wrap; gap: 1rem; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.manage-nav a { color: var(--ink); text-decoration: none; font-weight: 600; }

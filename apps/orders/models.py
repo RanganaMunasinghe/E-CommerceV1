@@ -31,6 +31,9 @@ class Address(TimeStampedModel):
     city = models.CharField(max_length=100)
     district = models.CharField(max_length=30, choices=DISTRICT_CHOICES)
     province = models.CharField(max_length=30, choices=PROVINCE_CHOICES, editable=False)
+    is_default = models.BooleanField(
+        default=False, help_text="Used first at checkout. Only one address per customer may be default."
+    )
 
     class Meta:
         verbose_name_plural = "addresses"
@@ -155,6 +158,7 @@ class StockMovement(models.Model):
         INITIAL = "INITIAL", "Initial stock"
         RESERVE = "RESERVE", "Reserved"
         RELEASE = "RELEASE", "Released"
+        ADJUSTMENT = "ADJUSTMENT", "Manual adjustment"
 
     product = models.ForeignKey("catalog.Product", on_delete=models.PROTECT, related_name="stock_movements")
     change = models.IntegerField(help_text="Units added (positive) or taken (negative).")

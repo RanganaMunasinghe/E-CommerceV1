@@ -32,13 +32,17 @@ def checkout(request):
     saved_addresses = []
     if request.user.is_authenticated:
         saved_addresses = list(request.user.addresses.order_by("-created_at"))
+        chosen = None
         if address_id:
             chosen = next((a for a in saved_addresses if str(a.pk) == address_id), None)
-            if chosen is not None:
-                initial = {
-                    "full_name": chosen.full_name, "phone": chosen.phone, "line1": chosen.line1,
-                    "line2": chosen.line2, "city": chosen.city, "district": chosen.district,
-                }
+        elif not request.GET:
+            # No address picked explicitly yet: start from the customer's default, if any.
+            chosen = next((a for a in saved_addresses if a.is_default), None)
+        if chosen is not None:
+            initial = {
+                "full_name": chosen.full_name, "phone": chosen.phone, "line1": chosen.line1,
+                "line2": chosen.line2, "city": chosen.city, "district": chosen.district,
+            }
 
     if request.method == "POST":
         form = CheckoutForm(request.POST, user=request.user, initial=initial)
@@ -156,6 +160,8 @@ def address_create(request):
             address = form.save(commit=False)
             address.user = request.user
             address.save()
+            if form.cleaned_data["is_default"]:
+                services.set_default_address(request.user, address)
             messages.success(request, "Address saved.")
             return redirect("address_list")
     else:
@@ -170,6 +176,8 @@ def address_edit(request, pk):
         form = AddressForm(request.POST, instance=address)
         if form.is_valid():
             form.save()
+            if form.cleaned_data["is_default"]:
+                services.set_default_address(request.user, address)
             messages.success(request, "Address updated.")
             return redirect("address_list")
     else:
