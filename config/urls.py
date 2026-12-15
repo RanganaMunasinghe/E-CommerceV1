@@ -10,6 +10,7 @@ from rest_framework.routers import DefaultRouter
 
 from apps.cart.api import CartItemDetailView, CartItemsView, CartView
 from apps.catalog.api import CategoryViewSet, ProductViewSet
+from apps.orders.api import OrderDetailView, OrdersView
 
 # One router for every /api/v1/ endpoint. Each app adds its viewsets here.
 api_v1_router = DefaultRouter()
@@ -27,8 +28,12 @@ urlpatterns = [
     path("api/v1/cart/", CartView.as_view(), name="api-cart"),
     path("api/v1/cart/items/", CartItemsView.as_view(), name="api-cart-items"),
     path("api/v1/cart/items/<int:item_id>/", CartItemDetailView.as_view(), name="api-cart-item-detail"),
+    path("api/v1/orders/", OrdersView.as_view(), name="api-orders"),
+    path("api/v1/orders/<str:order_number>/", OrderDetailView.as_view(), name="api-order-detail"),
     path("api/v1/", include(api_v1_router.urls)),
+    path("", include("apps.accounts.urls")),
     path("", include("apps.cart.urls")),
+    path("", include("apps.orders.urls")),
     path("", include("apps.catalog.urls")),
 ]
 
