@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="intro">
+    <h1>{{ site.site_name }}</h1>
+    <p><a class="button" href="{% url 'product_list' %}">Browse all products</a></p>
+  </section>
+
+  {% if featured %}
+    <h2>Featured</h2>
+    <div class="grid">{% for product in featured %}{% include "catalog/partials/product_card.html" %}{% endfor %}</div>
+  {% endif %}
+
+  <h2>Newest</h2>
+  {% if newest %}
+    <div class="grid">{% for product in newest %}{% include "catalog/partials/product_card.html" %}{% endfor %}</div>
+  {% else %}
+    <p class="empty">No products are available yet. Please check back soon.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% load money storefront %}
+<article class="card">
+  <a class="card-link" href="{% url 'product_detail' product.slug %}">
+    {% with image=product.images.all|first %}
+      {% if image %}
+        <img class="card-image" src="{{ image.image.url }}" alt="{{ image.alt_text|default:product.name }}" loading="lazy">
+      {% else %}
+        <div class="card-image placeholder" aria-hidden="true">No photo yet</div>
+      {% endif %}
+    {% endwith %}
+    <h3 class="card-title">{{ product.name }}</h3>
+  </a>
+  <p class="card-price">{{ product.price|money:site.currency }}</p>
+  {% with stock=product|availability:site.low_stock_threshold %}
+    <p class="stock stock-{{ stock.state }}">{{ stock.label }}</p>
+  {% endwith %}
+</article>

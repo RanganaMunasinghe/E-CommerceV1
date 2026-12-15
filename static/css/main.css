@@ -1,0 +1,101 @@
+/* Shop styles. Mobile first, no framework. The brand colour comes from SiteSettings (--brand, set in base.html). */
+
+:root {
+  --ink: #1a1a1a;
+  --muted: #5f6368;
+  --line: #e3e5e8;
+  --surface: #ffffff;
+  --soft: #f5f6f7;
+  --warn: #9a5b00;
+  --bad: #b3261e;
+  --good: #1e7e34;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--surface);
+  line-height: 1.5;
+}
+
+a { color: var(--brand); }
+
+.container { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+}
+
+/* Header */
+.site-header { border-bottom: 4px solid var(--brand); padding: 0.75rem 1rem; }
+.header-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; max-width: 1100px; margin: 0 auto; }
+.site-name { color: var(--ink); font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+.search { display: flex; flex: 1 1 220px; }
+.search input { flex: 1; min-width: 0; padding: 0.5rem; border: 1px solid var(--line); border-radius: 6px 0 0 6px; }
+.search button { padding: 0.5rem 0.9rem; border: 0; border-radius: 0 6px 6px 0; background: var(--brand); color: #fff; cursor: pointer; }
+.cart { white-space: nowrap; }
+.badge { display: inline-block; min-width: 1.4rem; padding: 0 0.4rem; border-radius: 999px; background: var(--soft); text-align: center; }
+.main-nav { max-width: 1100px; margin: 0.5rem auto 0; }
+.main-nav a { color: var(--ink); text-decoration: none; margin-right: 1rem; }
+
+.messages { list-style: none; padding: 0.5rem 1rem; margin: 0 auto; max-width: 1100px; }
+.message { padding: 0.5rem; border-radius: 6px; background: var(--soft); }
+
+/* Headings and buttons */
+h1 { font-size: 1.6rem; margin: 0.5rem 0 1rem; }
+h2 { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
+.button, .filters button, .pagination a {
+  display: inline-block; padding: 0.5rem 0.9rem; border-radius: 6px; text-decoration: none;
+}
+.button { background: var(--brand); color: #fff; }
+
+/* Product cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem; background: var(--surface); }
+.card-link { color: var(--ink); text-decoration: none; }
+.card-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--soft); }
+.card-title { font-size: 1rem; margin: 0.5rem 0 0.25rem; }
+.card-price { font-weight: 700; margin: 0.25rem 0; }
+.placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+
+/* Stock badges */
+.stock { font-size: 0.9rem; margin: 0.25rem 0; }
+.stock-in_stock { color: var(--good); }
+.stock-low_stock { color: var(--warn); }
+.stock-out_of_stock { color: var(--bad); }
+
+/* Listing with filters */
+.listing { display: grid; gap: 1.25rem; }
+.filters { display: grid; gap: 0.6rem; padding: 1rem; background: var(--soft); border-radius: 8px; align-content: start; }
+.filters label { display: grid; gap: 0.25rem; font-size: 0.9rem; }
+.filters label.checkbox { display: flex; align-items: center; gap: 0.4rem; }
+.filters input, .filters select { padding: 0.45rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.filters button { border: 0; background: var(--brand); color: #fff; cursor: pointer; }
+.count { color: var(--muted); }
+.pagination { display: flex; gap: 1rem; align-items: center; justify-content: center; margin: 1.5rem 0; }
+.pagination a { border: 1px solid var(--line); color: var(--ink); }
+.empty { padding: 1.5rem; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
+.error { color: var(--bad); }
+
+/* Product detail */
+.crumbs { font-size: 0.9rem; color: var(--muted); }
+.crumbs a { color: var(--muted); }
+.detail { display: grid; gap: 1.5rem; }
+.gallery { display: grid; gap: 0.75rem; }
+.gallery-image { width: 100%; border-radius: 8px; background: var(--soft); }
+.gallery-image.placeholder { aspect-ratio: 4 / 3; }
+.meta { color: var(--muted); font-size: 0.9rem; }
+.description { margin-top: 1rem; }
+
+/* Footer */
+.site-footer { border-top: 1px solid var(--line); margin-top: 2rem; color: var(--muted); font-size: 0.9rem; }
+.footer-row { display: flex; flex-wrap: wrap; gap: 1rem; }
+
+/* Wider screens */
+@media (min-width: 720px) {
+  .listing { grid-template-columns: 240px 1fr; align-items: start; }
+  .detail { grid-template-columns: 1fr 1fr; }
+}
