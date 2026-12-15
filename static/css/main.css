@@ -90,6 +90,19 @@ h2 { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
 .meta { color: var(--muted); font-size: 0.9rem; }
 .description { margin-top: 1rem; }
 
+/* Cart */
+.add-to-cart { margin-top: 0.5rem; border: 0; cursor: pointer; }
+.add-to-cart:disabled { background: var(--soft); color: var(--muted); cursor: not-allowed; }
+.add-to-cart-form { display: flex; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+.add-to-cart-form input { width: 4.5rem; padding: 0.45rem; border: 1px solid var(--line); border-radius: 6px; }
+.add-to-cart-message, .cart-message { min-height: 1.2rem; font-size: 0.9rem; }
+.add-to-cart-message.error, .cart-message.error { color: var(--bad); }
+.cart-table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+.cart-table th, .cart-table td { padding: 0.6rem; border-bottom: 1px solid var(--line); text-align: left; }
+.qty-button { border: 1px solid var(--line); background: var(--surface); border-radius: 4px; width: 1.8rem; cursor: pointer; }
+.cart-subtotal { font-weight: 700; }
+.button.remove { background: var(--bad); }
+
 /* Footer */
 .site-footer { border-top: 1px solid var(--line); margin-top: 2rem; color: var(--muted); font-size: 0.9rem; }
 .footer-row { display: flex; flex-wrap: wrap; gap: 1rem; }

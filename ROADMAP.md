@@ -10,7 +10,7 @@ Decisions confirmed by the owner are stated without a mark. **†** marks a desi
 |---|---|---|---|
 | 1 | Foundation | `phase-1-foundation` | **Merged** to `main`, tagged `phase-1` |
 | 2 | Catalog | `phase-2-catalog` | **Merged** to `main`, tagged `phase-2` |
-| 3 | Cart and Stock | `phase-3-cart-stock` | Not started |
+| 3 | Cart and Stock | `phase-3-cart-stock` | In review, pushed to `phase-3-cart-stock`; CI green; not yet merged |
 | 4 | Accounts and Orders | `phase-4-accounts-orders` | Not started |
 | 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | Not started |
 | 6 | PayHere, PDPA and Hardening | `phase-6-payments-privacy` | Not started |
@@ -127,6 +127,8 @@ One shared codebase, configured per client. Each client has its own installation
 **Done when:** a visitor can find a seeded product by browsing, searching and filtering, and the same product is available from the API.
 
 ## Phase 3: Cart and Stock
+
+**Status: In review** on `phase-3-cart-stock`, pushed; CI green on PostgreSQL. Not yet merged.
 
 **Objective:** adding to the cart reserves stock, so two customers cannot buy the same last item.
 

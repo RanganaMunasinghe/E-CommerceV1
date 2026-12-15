@@ -18,13 +18,16 @@
         <input id="site-search" type="search" name="q" placeholder="Search products" value="{{ request.GET.q|default:'' }}">
         <button type="submit">Search</button>
       </form>
-      <!-- Cart badge: the live cart arrives in Phase 3. -->
-      <span class="cart" aria-label="Cart, 0 items">Cart <span class="badge">0</span></span>
+      <a class="cart" href="{% url 'cart_page' %}" aria-label="Cart">
+        Cart <span class="badge" data-cart-count>0</span>
+      </a>
     </div>
     <nav class="main-nav">
       <a href="{% url 'product_list' %}">All products</a>
     </nav>
   </header>
+
+  <form id="csrf-form" class="visually-hidden">{% csrf_token %}</form>
 
   {% if messages %}
     <ul class="messages">
@@ -35,6 +38,9 @@
   <main class="container">
     {% block content %}{% endblock %}
   </main>
+
+  <script src="{% static 'js/cart.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
 
   <footer class="site-footer">
     <div class="container footer-row">

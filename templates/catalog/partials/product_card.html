@@ -12,6 +12,14 @@
   </a>
   <p class="card-price">{{ product.price|money:site.currency }}</p>
   {% with stock=product|availability:site.low_stock_threshold %}
-    <p class="stock stock-{{ stock.state }}">{{ stock.label }}</p>
+    <p class="stock stock-{{ stock.state }}" data-stock-label="{{ product.id }}">{{ stock.label }}</p>
+    <button
+      type="button"
+      class="button add-to-cart"
+      data-add-to-cart
+      data-product-id="{{ product.id }}"
+      data-product-slug="{{ product.slug }}"
+      {% if stock.state == "out_of_stock" %}disabled{% endif %}
+    >Add to cart</button>
   {% endwith %}
 </article>
