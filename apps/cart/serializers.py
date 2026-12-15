@@ -1,7 +1,18 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from rest_framework import serializers
 
 from apps.catalog.availability import availability as stock_availability
 from apps.cart.models import CartItem
+
+TWO_PLACES = Decimal("0.01")
+
+
+def _money_string(amount):
+    """2-decimal string, never a float: str(Decimal) survives JSON encoding
+    as-is, but a bare Decimal does not (DRF's encoder falls back to float
+    for one that bypassed a DecimalField's own string coercion)."""
+    return str(Decimal(amount).quantize(TWO_PLACES, rounding=ROUND_HALF_UP))
 
 
 class AddItemSerializer(serializers.Serializer):
@@ -42,7 +53,7 @@ class CartItemSerializer(serializers.ModelSerializer):
         fields = ["id", "product", "quantity", "expires_at", "line_total"]
 
     def get_line_total(self, item):
-        return item.product.price * item.quantity
+        return _money_string(item.product.price * item.quantity)
 
 
 class CartSerializer(serializers.Serializer):
@@ -66,7 +77,8 @@ class CartSerializer(serializers.Serializer):
         return sum(item.quantity for item in self._items(cart))
 
     def get_subtotal(self, cart):
-        return sum((item.product.price * item.quantity for item in self._items(cart)), start=0)
+        total = sum((item.product.price * item.quantity for item in self._items(cart)), start=Decimal("0"))
+        return _money_string(total)
 
     def get_reservation_minutes(self, cart):
         return self.context.get("reservation_minutes")

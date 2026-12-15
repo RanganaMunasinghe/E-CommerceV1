@@ -11,7 +11,7 @@ import threading
 from datetime import timedelta
 
 import pytest
-from django.db import connection, connections
+from django.db import connection, connections, models
 from django.utils import timezone
 
 from apps.cart import services
@@ -136,6 +136,71 @@ def test_two_concurrent_releases_of_one_expired_item_release_stock_only_once():
     assert sum(1 for r in results if r) == 1
     assert Product.objects.get(pk=product.pk).stock == 10
     assert not CartItem.objects.filter(pk=item.pk).exists()
+
+
+@requires_postgres
+@pytest.mark.django_db(transaction=True)
+def test_add_and_update_on_the_same_item_do_not_deadlock_and_stay_consistent():
+    """add_item and update_item must lock in the same order (cart, then cart
+    items, then product); before the fix, add_item locked product before the
+    cart item while update_item did the opposite, which can deadlock two
+    concurrent transactions that each hold what the other wants next."""
+    category = make_category("Tea", "tea")
+    product = make_product(category, "contended", units=10)
+    cart = Cart.objects.create(session_key="guest-z")
+    item = services.add_item(cart, product.id, 3)  # stock now 7
+
+    barrier = threading.Barrier(2)
+
+    def add_more():
+        barrier.wait(timeout=5)
+        services.add_item(cart, product.id, 2)
+        return "added"
+
+    def update_to_five():
+        barrier.wait(timeout=5)
+        services.update_item(cart, item.id, 5)
+        return "updated"
+
+    results, errors = run_in_threads([add_more, update_to_five])
+
+    assert errors == [None, None]
+    assert sorted(results) == ["added", "updated"]
+    held = CartItem.objects.filter(product=product).aggregate(total=models.Sum("quantity"))["total"] or 0
+    assert held + Product.objects.get(pk=product.pk).stock == 10
+
+
+@requires_postgres
+@pytest.mark.django_db(transaction=True)
+def test_add_and_remove_on_the_same_item_do_not_deadlock_and_stay_consistent():
+    """Same lock-order concern as above, this time against remove_item, which
+    also used to lock in the opposite order from add_item."""
+    category = make_category("Tea", "tea")
+    product = make_product(category, "contended-2", units=10)
+    cart = Cart.objects.create(session_key="guest-w")
+    item = services.add_item(cart, product.id, 3)  # stock now 7
+
+    barrier = threading.Barrier(2)
+
+    def add_more():
+        barrier.wait(timeout=5)
+        services.add_item(cart, product.id, 2)
+        return "added"
+
+    def remove_it():
+        barrier.wait(timeout=5)
+        try:
+            services.remove_item(cart, item.id)
+            return "removed"
+        except Exception:
+            return "remove_failed"
+
+    results, errors = run_in_threads([add_more, remove_it])
+
+    assert errors == [None, None]
+    assert sorted(results) == ["added", "removed"]
+    held = CartItem.objects.filter(product=product).aggregate(total=models.Sum("quantity"))["total"] or 0
+    assert held + Product.objects.get(pk=product.pk).stock == 10
 
 
 @requires_postgres

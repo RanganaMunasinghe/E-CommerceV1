@@ -3,7 +3,7 @@ from django.test import Client
 from django.urls import reverse
 
 from apps.accounts.models import User
-from apps.cart.models import CartItem
+from apps.cart.models import Cart, CartItem
 from apps.catalog.models import Product
 from apps.catalog.tests.helpers import make_category, make_product
 from apps.orders.models import StockMovement
@@ -35,6 +35,33 @@ def test_empty_cart_has_no_items(client):
     body = client.get(reverse("api-cart")).json()
     assert body["items"] == []
     assert body["item_count"] == 0
+    assert body["subtotal"] == "0.00"
+
+
+@pytest.mark.django_db
+def test_reading_the_cart_api_creates_no_cart_or_session(client):
+    response = client.get(reverse("api-cart"))
+    assert response.status_code == 200
+    assert "sessionid" not in response.cookies
+    assert not Cart.objects.exists()
+
+
+@pytest.mark.django_db
+def test_reading_the_cart_page_creates_no_cart_or_session(client):
+    response = client.get(reverse("cart_page"))
+    assert response.status_code == 200
+    assert b"Your cart is empty" in response.content
+    assert "sessionid" not in response.cookies
+    assert not Cart.objects.exists()
+
+
+@pytest.mark.django_db
+def test_a_cart_is_only_created_when_an_item_is_added(client, product):
+    client.get(reverse("api-cart"))
+    client.get(reverse("cart_page"))
+    assert not Cart.objects.exists()
+    client.post(reverse("api-cart-items"), {"product_id": product.id, "quantity": 1}, content_type="application/json")
+    assert Cart.objects.count() == 1
 
 
 @pytest.mark.django_db
@@ -59,6 +86,23 @@ def test_add_item_via_api(client, product):
     assert body["items"][0]["product"]["id"] == product.id
     assert body["items"][0]["product"]["stock_status"] == "in_stock"
     assert Product.objects.get(pk=product.pk).stock == 8
+
+
+@pytest.mark.django_db
+def test_line_total_and_subtotal_are_two_decimal_strings_not_floats(client, product):
+    import json
+
+    raw = client.post(
+        reverse("api-cart-items"), {"product_id": product.id, "quantity": 3}, content_type="application/json"
+    ).content
+    # Parse without float coercion, so a bare JSON number would show up as a
+    # Decimal here and fail the isinstance(str) check below, not get quietly
+    # turned into a float by the json module first.
+    body = json.loads(raw, parse_float=str)
+    assert body["items"][0]["line_total"] == "300.00"
+    assert isinstance(body["items"][0]["line_total"], str)
+    assert body["subtotal"] == "300.00"
+    assert isinstance(body["subtotal"], str)
 
 
 @pytest.mark.django_db
@@ -110,7 +154,11 @@ def test_remove_item_via_api(client, product):
     ).json()
     item_id = add["items"][0]["id"]
     response = client.delete(reverse("api-cart-item-detail", args=[item_id]))
-    assert response.status_code == 204
+    assert response.status_code == 200
+    body = response.json()
+    assert body["items"] == []
+    assert body["item_count"] == 0
+    assert body["subtotal"] == "0.00"
     assert Product.objects.get(pk=product.pk).stock == 10
 
 

@@ -2,6 +2,8 @@
 /api/v1/cart/items/<id>/. Session-authenticated, guests included; CSRF is
 required for every unsafe method (see apps.cart.authentication)."""
 
+from django.conf import settings
+from django.http import Http404
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,13 +12,25 @@ from apps.cart import services
 from apps.cart.authentication import CartSessionAuthentication
 from apps.cart.serializers import AddItemSerializer, CartSerializer, UpdateItemSerializer
 from apps.core.models import SiteSettings
-from django.conf import settings
 
 
 def _cart_context():
     shop = SiteSettings.load()
     return {"currency": shop.currency, "low_stock_threshold": shop.low_stock_threshold,
             "reservation_minutes": settings.CART_RESERVATION_MINUTES}
+
+
+def _empty_cart_data():
+    """What an empty, not-yet-created cart looks like. Reading never creates one."""
+    context = _cart_context()
+    return {
+        "id": None,
+        "currency": context["currency"],
+        "items": [],
+        "item_count": 0,
+        "subtotal": "0.00",
+        "reservation_minutes": context["reservation_minutes"],
+    }
 
 
 def _out_of_stock(available):
@@ -42,7 +56,9 @@ class CartView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        cart = services.get_or_create_cart(request)
+        cart = services.get_cart(request)
+        if cart is None:
+            return Response(_empty_cart_data())
         return Response(CartSerializer(cart, context=_cart_context()).data)
 
 
@@ -73,7 +89,9 @@ class CartItemDetailView(APIView):
     def patch(self, request, item_id):
         serializer = UpdateItemSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        cart = services.get_or_create_cart(request)
+        cart = services.get_cart(request)
+        if cart is None:
+            raise Http404("No CartItem matches the given query.")
         try:
             services.update_item(
                 cart,
@@ -88,6 +106,8 @@ class CartItemDetailView(APIView):
         return Response(CartSerializer(cart, context=_cart_context()).data)
 
     def delete(self, request, item_id):
-        cart = services.get_or_create_cart(request)
+        cart = services.get_cart(request)
+        if cart is None:
+            raise Http404("No CartItem matches the given query.")
         services.remove_item(cart, item_id, user=request.user if request.user.is_authenticated else None)
-        return Response(status=204)
+        return Response(CartSerializer(cart, context=_cart_context()).data)

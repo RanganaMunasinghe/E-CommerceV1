@@ -14,7 +14,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from apps.cart.models import CartItem
+from apps.cart.models import Cart, CartItem
 from apps.catalog import stock
 from apps.catalog.models import Product
 
@@ -43,6 +43,14 @@ class Command(BaseCommand):
     def _release_one(self, item_id):
         now = timezone.now()
         with transaction.atomic():
+            # Lock order: the cart row, then the item row, then the product
+            # row (see docs/ARCHITECTURE.md). The cart id is read unlocked
+            # first, only to know which cart row to lock.
+            cart_id = CartItem.objects.filter(pk=item_id).values_list("cart_id", flat=True).first()
+            if cart_id is None:
+                return False
+            Cart.objects.select_for_update().get(pk=cart_id)
+
             item = (
                 CartItem.objects.select_for_update()
                 .filter(pk=item_id, hold_status=CartItem.HoldStatus.HELD, expires_at__lte=now)

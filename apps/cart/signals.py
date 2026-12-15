@@ -32,24 +32,28 @@ def merge_guest_cart_into_user_cart(guest_cart_id, user, *, request=None):
             return shortfalls
 
         cart_ids = sorted({guest_cart_id, user_cart.pk})
-        carts = {c.pk: c for c in Cart.objects.select_for_update().filter(pk__in=cart_ids)}
+        carts = {c.pk: c for c in Cart.objects.select_for_update().order_by("id").filter(pk__in=cart_ids)}
         guest_cart = carts.get(guest_cart_id)
         user_cart = carts.get(user_cart.pk)
         if guest_cart is None:
             return shortfalls
 
-        guest_items = {
-            i.product_id: i
-            for i in CartItem.objects.select_for_update().filter(cart=guest_cart).order_by("product_id")
-        }
-        user_items = {
-            i.product_id: i
-            for i in CartItem.objects.select_for_update().filter(cart=user_cart).order_by("product_id")
-        }
+        # Lock every item row from both carts together, ascending by id, so no
+        # product is ever locked before every cart item row is (see
+        # docs/ARCHITECTURE.md, "Lock order").
+        all_items = list(
+            CartItem.objects.select_for_update().filter(cart_id__in=cart_ids).order_by("id")
+        )
+        guest_items = {i.product_id: i for i in all_items if i.cart_id == guest_cart.pk}
+        user_items = {i.product_id: i for i in all_items if i.cart_id == user_cart.pk}
 
         for product_id in sorted(set(guest_items) | set(user_items)):
             guest_item = guest_items.get(product_id)
             user_item = user_items.get(product_id)
+
+            # The product is locked once per id, ascending, after every cart
+            # item row above is already locked.
+            product = Product.objects.select_for_update().get(pk=product_id)
 
             held_quantity = 0
             wanted_quantity = 0
@@ -61,12 +65,11 @@ def merge_guest_cart_into_user_cart(guest_cart_id, user, *, request=None):
                 else:
                     # Expired but not yet cleaned up: release it ourselves and
                     # try to reserve the same amount again below.
-                    stock.release(Product.objects.get(pk=product_id), item.quantity, user=user, note="cart_merge_expired")
+                    stock.release(product, item.quantity, user=user, note="cart_merge_expired")
                     wanted_quantity += item.quantity
 
             final_quantity = held_quantity
             if wanted_quantity:
-                product = Product.objects.select_for_update().get(pk=product_id)
                 reservable = min(wanted_quantity, product.stock)
                 if reservable > 0:
                     stock.reserve(product, reservable, user=user, note="cart_merge")

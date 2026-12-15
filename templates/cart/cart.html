@@ -41,5 +41,11 @@
   </div>
 {% endblock %}
 {% block extra_js %}
-  <script>window.CART_API = { cart: "{% url 'api-cart' %}", items: "{% url 'api-cart-items' %}" };</script>
+  <script>
+    window.CART_API = {
+      cart: "{% url 'api-cart' %}",
+      items: "{% url 'api-cart-items' %}",
+      products: "{% url 'product_list' %}"
+    };
+  </script>
 {% endblock %}
