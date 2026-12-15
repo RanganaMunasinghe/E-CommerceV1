@@ -37,6 +37,17 @@ class UserCreationForm(forms.ModelForm):
         return user
 
 
+class RegistrationForm(UserCreationForm):
+    """Public sign-up form: same fields and password rules as the admin's
+    creation form, reused so the rules never drift apart."""
+
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ("full_name",)
+
+
 class UserChangeForm(forms.ModelForm):
     """Used in admin to edit a user. The password hash is shown but cannot be edited here."""
 

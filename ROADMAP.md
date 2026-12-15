@@ -11,7 +11,7 @@ Decisions confirmed by the owner are stated without a mark. **†** marks a desi
 | 1 | Foundation | `phase-1-foundation` | **Merged** to `main`, tagged `phase-1` |
 | 2 | Catalog | `phase-2-catalog` | **Merged** to `main`, tagged `phase-2` |
 | 3 | Cart and Stock | `phase-3-cart-stock` | **Merged** to `main`, tagged `phase-3` |
-| 4 | Accounts and Orders | `phase-4-accounts-orders` | Not started |
+| 4 | Accounts and Orders | `phase-4-accounts-orders` | In review on `phase-4-accounts-orders`, CI green, not merged |
 | 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | Not started |
 | 6 | PayHere, PDPA and Hardening | `phase-6-payments-privacy` | Not started |
 | 7 | Testing, Deployment and Documentation | `phase-7-release` | Not started |
@@ -156,6 +156,8 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 **Done when:** parallel requests cannot oversell, running the command returns expired stock, and stock on screen updates without a reload.
 
 ## Phase 4: Accounts and Orders
+
+**Status: In review** on `phase-4-accounts-orders`, CI green, not merged.
 
 **Objective:** guests and registered customers can place and manage orders.
 

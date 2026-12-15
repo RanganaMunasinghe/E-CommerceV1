@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Your account · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Your account</h1>
+  <p class="meta">Signed in as {{ user.email }}</p>
+
+  <form method="post" class="form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>
+    {% endfor %}
+    <button type="submit" class="button">Save</button>
+  </form>
+
+  <h2>Orders and addresses</h2>
+  <p><a href="{% url 'order_history' %}">Your orders</a></p>
+  <p><a href="{% url 'address_list' %}">Your saved addresses</a></p>
+  <p><a href="{% url 'password_reset' %}">Change your password</a></p>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="button">Log out</button></form>
+{% endblock %}

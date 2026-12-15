@@ -1,0 +1,44 @@
+{% load money %}<!doctype html>
+<html>
+<body style="font-family: sans-serif; color: #1a1a1a;">
+  <p>Thank you for your order, {{ order.shipping_full_name }}.</p>
+  <p><strong>Order number:</strong> {{ order.order_number }}<br>
+  <strong>Payment method:</strong> {{ order.get_payment_method_display }}</p>
+
+  <table style="border-collapse: collapse; width: 100%;">
+    <thead>
+      <tr>
+        <th align="left" style="border-bottom: 1px solid #e3e5e8; padding: 0.4rem;">Item</th>
+        <th align="right" style="border-bottom: 1px solid #e3e5e8; padding: 0.4rem;">Qty</th>
+        <th align="right" style="border-bottom: 1px solid #e3e5e8; padding: 0.4rem;">Price</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td style="padding: 0.4rem;">{{ item.product_name }}</td>
+        <td align="right" style="padding: 0.4rem;">{{ item.quantity }}</td>
+        <td align="right" style="padding: 0.4rem;">{{ item.unit_price|money:order.currency }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p>
+    Subtotal: {{ order.subtotal|money:order.currency }}<br>
+    Delivery: {{ order.delivery_fee|money:order.currency }}<br>
+    <strong>Total: {{ order.total|money:order.currency }}</strong>
+  </p>
+
+  <p>
+    <strong>Shipping to:</strong><br>
+    {{ order.shipping_full_name }}<br>
+    {{ order.shipping_line1 }}<br>
+    {% if order.shipping_line2 %}{{ order.shipping_line2 }}<br>{% endif %}
+    {{ order.shipping_city }}, {{ order.shipping_district }}<br>
+    {{ order.shipping_phone }}
+  </p>
+
+  <p>We will email you again when your order ships.</p>
+</body>
+</html>

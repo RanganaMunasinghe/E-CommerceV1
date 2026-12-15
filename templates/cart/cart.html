@@ -36,6 +36,7 @@
         </tbody>
       </table>
       <p class="cart-subtotal">Subtotal: <span data-cart-subtotal>{{ subtotal|money:site.currency }}</span></p>
+      <p><a class="button" href="{% url 'checkout' %}">Proceed to checkout</a></p>
     {% endif %}
     <p class="cart-message" data-cart-message aria-live="polite"></p>
   </div>

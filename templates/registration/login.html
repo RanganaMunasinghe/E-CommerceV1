@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Log in · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Log in</h1>
+  <form method="post" class="form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <p>
+        {{ field.label_tag }}
+        {{ field }}
+        {{ field.errors }}
+      </p>
+    {% endfor %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="button">Log in</button>
+  </form>
+  <p><a href="{% url 'password_reset' %}">Forgotten your password?</a></p>
+  <p>New here? <a href="{% url 'register' %}">Create an account</a>.</p>
+{% endblock %}

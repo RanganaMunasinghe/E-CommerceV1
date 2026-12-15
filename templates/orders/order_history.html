@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Your orders · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Your orders</h1>
+  {% if not orders %}
+    <div class="empty"><p>You have not placed any orders yet.</p></div>
+  {% else %}
+    <table class="cart-table">
+      <thead><tr><th>Order</th><th>Placed</th><th>Status</th><th>Total</th></tr></thead>
+      <tbody>
+        {% for order in orders %}
+          <tr>
+            <td><a href="{% url 'order_detail' order.order_number %}">{{ order.order_number }}</a></td>
+            <td>{{ order.placed_at|date:"d M Y" }}</td>
+            <td>{{ order.get_status_display }}</td>
+            <td>{{ order.total|money:order.currency }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+{% endblock %}
