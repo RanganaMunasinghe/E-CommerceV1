@@ -87,11 +87,13 @@ def get_or_create_cart(request):
     return cart
 
 
-def _lock_cart_and_items(cart):
+def lock_cart_and_items(cart):
     """Lock the cart row, then every one of its item rows, ascending by id.
 
     Returns (cart, {product_id: item}) so callers never query CartItem again
     and so a product is only ever locked after every item row is locked.
+    Public because apps.orders.services (checkout) follows the same lock
+    order on the same cart; see docs/ARCHITECTURE.md, "Lock order".
     """
     locked_cart = Cart.objects.select_for_update().get(pk=cart.pk)
     items_by_product = {
@@ -104,7 +106,7 @@ def _lock_cart_and_items(cart):
 def _refresh_other_held_items(items_by_product, now, *, exclude_product_id=None):
     """Cart activity refreshes expiry for every other item still validly held.
 
-    The items are already locked by _lock_cart_and_items, so this only saves
+    The items are already locked by lock_cart_and_items, so this only saves
     the ones that need a new expires_at.
     """
     expiry = _new_expiry(now)
@@ -121,7 +123,7 @@ def add_item(cart, product_id, quantity, *, user=None):
     has expired releases the stale hold first and reserves fresh stock."""
     now = timezone.now()
     with transaction.atomic():
-        cart, items_by_product = _lock_cart_and_items(cart)
+        cart, items_by_product = lock_cart_and_items(cart)
         existing = items_by_product.get(product_id)
         product = get_object_or_404(Product.objects.select_for_update(), pk=product_id, is_active=True)
 
@@ -164,7 +166,7 @@ def update_item(cart, item_id, quantity, *, user=None):
     """Change the quantity of an existing, still-valid hold."""
     now = timezone.now()
     with transaction.atomic():
-        cart, items_by_product = _lock_cart_and_items(cart)
+        cart, items_by_product = lock_cart_and_items(cart)
         item = next((i for i in items_by_product.values() if i.pk == item_id), None)
         if item is None:
             raise Http404("No CartItem matches the given query.")
@@ -194,7 +196,7 @@ def remove_item(cart, item_id, *, user=None):
     """Remove an item, returning any stock it still holds."""
     now = timezone.now()
     with transaction.atomic():
-        cart, items_by_product = _lock_cart_and_items(cart)
+        cart, items_by_product = lock_cart_and_items(cart)
         item = next((i for i in items_by_product.values() if i.pk == item_id), None)
         if item is None:
             raise Http404("No CartItem matches the given query.")
