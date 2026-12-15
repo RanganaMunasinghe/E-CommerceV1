@@ -2,7 +2,7 @@
 
 A reusable e-commerce website for Sri Lankan shops, built with Django. One codebase is configured for each client shop; it is never copied per client.
 
-> **Project status:** the roadmap is approved (14 December 2026). Phase 1 (foundation) is merged to `main` and tagged `phase-1`. The database, server and test commands below work on `main`.
+> **Project status:** the roadmap is approved (14 December 2026). Phase 1 (foundation) is merged and tagged `phase-1`. Phase 2 (catalog) is done on branch `phase-2-catalog`, awaiting merge. The commands below work on that branch.
 
 ## Planned features
 
@@ -158,7 +158,9 @@ python manage.py check
 ## API documentation
 
 - OpenAPI schema *(from Phase 1)*: <http://127.0.0.1:8000/api/v1/schema/>
-- Interactive docs *(from Phase 2)*: <http://127.0.0.1:8000/api/v1/docs/>
+- Interactive docs (Swagger UI): <http://127.0.0.1:8000/api/v1/docs/>
+- Storefront: <http://127.0.0.1:8000/> (products at `/products/`, filters and sorting in the query string)
+- Read-only API: `/api/v1/products/`, `/api/v1/products/{slug}/`, `/api/v1/categories/`. Errors use one shape: `{code, message, details}`.
 
 ## Roadmap
 

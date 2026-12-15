@@ -9,7 +9,7 @@ Decisions confirmed by the owner are stated without a mark. **†** marks a desi
 | Phase | Name | Branch | Status |
 |---|---|---|---|
 | 1 | Foundation | `phase-1-foundation` | **Merged** to `main`, tagged `phase-1` |
-| 2 | Catalog | `phase-2-catalog` | Not started |
+| 2 | Catalog | `phase-2-catalog` | **Done** on branch (tests, check, CI; merge pending approval) |
 | 3 | Cart and Stock | `phase-3-cart-stock` | Not started |
 | 4 | Accounts and Orders | `phase-4-accounts-orders` | Not started |
 | 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | Not started |
@@ -104,6 +104,8 @@ One shared codebase, configured per client. Each client has its own installation
 **Done when:** a fresh clone can migrate, seed and run by following the README; all models appear in admin; a product can be added with stock; CI is green on PostgreSQL.
 
 ## Phase 2: Catalog
+
+**Status: Done** on `phase-2-catalog`. Not yet merged or tagged; awaiting approval.
 
 **Objective:** customers can find and view products.
 

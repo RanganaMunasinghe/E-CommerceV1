@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load money storefront %}
+{% block title %}{{ product.name }} · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <nav class="crumbs"><a href="{% url 'product_list' %}">Products</a> / <a href="{% url 'category_detail' product.category.slug %}">{{ product.category.name }}</a></nav>
+
+  <div class="detail">
+    <section class="gallery" aria-label="Product images">
+      {% with images=product.images.all %}
+        {% if images %}
+          {% for image in images %}
+            <img class="gallery-image" src="{{ image.image.url }}" alt="{{ image.alt_text|default:product.name }}" loading="lazy">
+          {% endfor %}
+        {% else %}
+          <div class="gallery-image placeholder" aria-hidden="true">No photo yet</div>
+        {% endif %}
+      {% endwith %}
+    </section>
+
+    <section class="info">
+      <h1>{{ product.name }}</h1>
+      <p class="card-price">{{ product.price|money:site.currency }}</p>
+      {% with stock=product|availability:site.low_stock_threshold %}
+        <p class="stock stock-{{ stock.state }}">{{ stock.label }}</p>
+      {% endwith %}
+      <p class="meta">SKU {{ product.sku }}</p>
+      {% if product.description %}<div class="description">{{ product.description|linebreaksbr }}</div>{% endif %}
+    </section>
+  </div>
+{% endblock %}
