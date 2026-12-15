@@ -82,18 +82,18 @@ def checkout(request):
 
 
 def order_confirmation(request, order_number):
+    """Shown right after checkout, and on any later refresh from the same
+    session. The order number stays in the session (it is never removed
+    here), so only the session that placed it, or its logged-in owner, can
+    open this page; anyone else gets a 404. Guests without that session use
+    the separate order-number-plus-email lookup page instead."""
     placed = request.session.get(CONFIRMATION_SESSION_KEY, [])
     order = get_object_or_404(Order.objects.prefetch_related("items"), order_number=order_number)
 
     owns_it = request.user.is_authenticated and order.user_id == request.user.id
-    just_placed = order_number in placed
-    if not owns_it and not just_placed:
+    placed_by_this_session = order_number in placed
+    if not owns_it and not placed_by_this_session:
         raise Http404("No Order matches the given query.")
-
-    if just_placed:
-        placed.remove(order_number)
-        request.session[CONFIRMATION_SESSION_KEY] = placed
-        request.session.modified = True
 
     return render(request, "orders/confirmation.html", {"order": order})
 

@@ -51,6 +51,28 @@ def test_checkout_redirects_to_cart_when_empty(client):
 
 
 @pytest.mark.django_db
+def test_viewing_the_checkout_page_creates_no_new_cart_order_or_address(client, product):
+    add_to_cart(client, product, 1)  # a cart already exists from this
+    carts_before = Cart.objects.count()
+
+    response = client.get(reverse("checkout"))
+
+    assert response.status_code == 200
+    assert Cart.objects.count() == carts_before
+    assert not Order.objects.exists()
+    assert not Address.objects.exists()
+
+
+@pytest.mark.django_db
+def test_viewing_the_guest_lookup_page_creates_no_session_cart_or_order(client):
+    response = client.get(reverse("guest_order_lookup"))
+    assert response.status_code == 200
+    assert "sessionid" not in response.cookies
+    assert not Cart.objects.exists()
+    assert not Order.objects.exists()
+
+
+@pytest.mark.django_db
 def test_guest_checkout_places_an_order_and_sends_a_confirmation_email(client, product, django_capture_on_commit_callbacks):
     add_to_cart(client, product, 2)
     with django_capture_on_commit_callbacks(execute=True):
@@ -122,10 +144,21 @@ def test_confirmation_page_is_visible_right_after_placing_a_guest_order(client, 
 
 
 @pytest.mark.django_db
-def test_confirmation_page_cannot_be_viewed_a_second_time_by_a_stranger(client, product):
+def test_confirmation_page_can_be_refreshed_by_the_same_session(client, product):
     add_to_cart(client, product, 1)
     post = client.post(reverse("checkout"), dict(CHECKOUT_FIELDS, email="guest@example.com"))
-    client.get(post.url)  # the one-time view
+    first_view = client.get(post.url)
+    second_view = client.get(post.url)  # a refresh, not a second checkout
+    assert first_view.status_code == 200
+    assert second_view.status_code == 200
+    assert b"Thank you for your order" in second_view.content
+
+
+@pytest.mark.django_db
+def test_confirmation_page_is_never_shown_to_a_different_session(client, product):
+    add_to_cart(client, product, 1)
+    post = client.post(reverse("checkout"), dict(CHECKOUT_FIELDS, email="guest@example.com"))
+    client.get(post.url)  # viewed once by the session that placed it
 
     stranger = Client()
     response = stranger.get(post.url)
@@ -205,6 +238,8 @@ def test_guest_order_lookup_needs_both_order_number_and_email(client, product):
     right = Client().get(reverse("guest_order_lookup"), {"order_number": order.order_number, "email": "guest@example.com"})
     assert b"Status:" in right.content
     assert order.order_number.encode() in right.content
+    assert b"Shipping address" in right.content
+    assert b"12 Main Street" in right.content
 
 
 # ---- saved addresses ----
