@@ -1,0 +1,20 @@
+{% load money %}Thank you for your order, {{ order.shipping_full_name }}.
+
+Order number: {{ order.order_number }}
+Payment method: {{ order.get_payment_method_display }}
+
+Items:
+{% for item in items %}  {{ item.quantity }} x {{ item.product_name }} - {{ item.unit_price|money:order.currency }} each
+{% endfor %}
+Subtotal: {{ order.subtotal|money:order.currency }}
+Delivery: {{ order.delivery_fee|money:order.currency }}
+Total: {{ order.total|money:order.currency }}
+
+Shipping to:
+{{ order.shipping_full_name }}
+{{ order.shipping_line1 }}
+{% if order.shipping_line2 %}{{ order.shipping_line2 }}
+{% endif %}{{ order.shipping_city }}, {{ order.shipping_district }}
+{{ order.shipping_phone }}
+
+We will email you again when your order ships.

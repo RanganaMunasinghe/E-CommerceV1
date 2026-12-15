@@ -140,6 +140,10 @@ class OrderItem(models.Model):
     def __str__(self):
         return f"{self.quantity} x {self.product_name}"
 
+    @property
+    def line_total(self):
+        return self.unit_price * self.quantity
+
 
 class StockMovement(models.Model):
     """One change to a product's available stock. Append-only.

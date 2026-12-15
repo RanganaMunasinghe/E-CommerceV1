@@ -1,0 +1,194 @@
+"""Order service layer: the only code that places or cancels an order.
+
+Checkout runs inside one transaction.atomic() block and follows the lock
+order in docs/ARCHITECTURE.md: the cart row, then its item rows (ascending
+by id, via apps.cart.services.lock_cart_and_items), then the product rows
+(ascending by id). No Order row exists yet to lock at that point. Cancelling
+locks the Order row first, then the product rows, skipping the cart and
+payment steps this order has none of.
+
+Checkout converts each still-valid HELD cart item straight into an OrderItem
+without touching stock again. An item whose hold has expired is released and
+reserved again in the same transaction (see apps.cart.services.add_item for
+the same pattern on a single item); if that fails, or if any item cannot be
+reserved, nothing is written at all: the whole transaction rolls back and no
+order is created.
+"""
+
+from decimal import Decimal
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from apps.cart import services as cart_services
+from apps.catalog import stock
+from apps.catalog.models import Product
+from apps.core.models import SiteSettings
+from apps.orders.constants import DISTRICT_TO_PROVINCE
+from apps.orders.emails import send_order_confirmation
+from apps.orders.models import Address, Order, OrderItem
+
+ORDER_NUMBER_ATTEMPTS = 10
+
+
+class EmptyCart(Exception):
+    """The cart has nothing left to check out (already empty, or already checked out)."""
+
+
+class ItemsUnavailable(Exception):
+    """One or more cart items could not be reserved. Nothing was changed."""
+
+    def __init__(self, unavailable):
+        self.unavailable = unavailable  # list of {"product": Product, "requested": int, "available": int}
+        names = ", ".join(f"{u['product'].name} ({u['available']} left)" for u in unavailable)
+        super().__init__(f"Not enough stock for: {names}")
+
+
+class CannotCancel(Exception):
+    """This order is not in a state that can be cancelled."""
+
+
+def _order_number_prefix(moment):
+    return f"ORD-{moment:%Y%m%d}-"
+
+
+def _next_order_number(moment):
+    prefix = _order_number_prefix(moment)
+    last = (
+        Order.objects.filter(order_number__startswith=prefix)
+        .order_by("-order_number")
+        .values_list("order_number", flat=True)
+        .first()
+    )
+    sequence = int(last[len(prefix):]) + 1 if last else 1
+    return f"{prefix}{sequence:04d}"
+
+
+def _create_order(now, **fields):
+    """Create the Order row with a race-safe order number.
+
+    Two checkouts in the same transaction-free instant could compute the same
+    "next" number; the unique constraint on order_number catches that, and
+    each attempt runs in its own savepoint so a collision only retries the
+    number, not the whole checkout.
+    """
+    for _ in range(ORDER_NUMBER_ATTEMPTS):
+        order_number = _next_order_number(now)
+        try:
+            with transaction.atomic():
+                return Order.objects.create(order_number=order_number, **fields)
+        except IntegrityError:
+            continue
+    raise RuntimeError("Could not generate a unique order number.")
+
+
+def place_order(cart, *, address, payment_method=Order.PaymentMethod.COD, user=None, guest_email="", now=None):
+    """Check out a cart into an Order. `address` is a dict with the shipping
+    fields (full_name, phone, line1, line2, city, district). COD is the only
+    payment method this phase offers; PayHere arrives in Phase 6."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        cart, items_by_product = cart_services.lock_cart_and_items(cart)
+        if not items_by_product:
+            raise EmptyCart()
+
+        products = {
+            product.id: product
+            for product in Product.objects.select_for_update().filter(id__in=items_by_product).order_by("id")
+        }
+
+        unavailable = []
+        order_lines = []  # (item, product, quantity)
+        for product_id in sorted(items_by_product):
+            item = items_by_product[product_id]
+            product = products[product_id]
+
+            if item.hold_status != item.HoldStatus.HELD:
+                unavailable.append({"product": product, "requested": item.quantity, "available": product.stock})
+                continue
+
+            if not item.expires_at or item.expires_at <= now:
+                # The hold expired but has not been cleaned up yet: release it
+                # ourselves and try to reserve the same quantity again, same
+                # as apps.cart.services.add_item does for one item.
+                stock.release(product, item.quantity, user=user, note="checkout_expired_release")
+                try:
+                    stock.reserve(product, item.quantity, user=user, note="checkout_reserve_again")
+                except stock.InsufficientStock:
+                    unavailable.append({"product": product, "requested": item.quantity, "available": product.stock})
+                    continue
+
+            order_lines.append((item, product, item.quantity))
+
+        if unavailable:
+            raise ItemsUnavailable(unavailable)
+
+        subtotal = sum((product.price * quantity for _, product, quantity in order_lines), start=Decimal("0"))
+        district = address["district"]
+
+        order = _create_order(
+            now,
+            user=user,
+            guest_email=guest_email or "",
+            payment_method=payment_method,
+            payment_status=Order.PaymentStatus.UNPAID,
+            stock_status=Order.StockStatus.COMMITTED,
+            placed_at=now,
+            currency=SiteSettings.load().currency,
+            subtotal=subtotal,
+            delivery_fee=Decimal("0"),
+            total=subtotal,
+            shipping_full_name=address["full_name"],
+            shipping_phone=address["phone"],
+            shipping_line1=address["line1"],
+            shipping_line2=address.get("line2", ""),
+            shipping_city=address["city"],
+            shipping_district=district,
+            shipping_province=DISTRICT_TO_PROVINCE[district],
+        )
+
+        for item, product, quantity in order_lines:
+            OrderItem.objects.create(
+                order=order, product=product, product_name=product.name, unit_price=product.price, quantity=quantity
+            )
+            item.hold_status = item.HoldStatus.TRANSFERRED
+            item.save(update_fields=["hold_status"])
+
+        cart.items.all().delete()
+        transaction.on_commit(lambda: send_order_confirmation(order))
+
+    return order
+
+
+def cancel_order(order, *, by=Order.CancelReason.CUSTOMER):
+    """Cancel a PENDING order and release its stock exactly once."""
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if order.status != Order.Status.PENDING:
+            raise CannotCancel(order.status)
+
+        items = list(order.items.order_by("product_id"))
+        product_ids = sorted({item.product_id for item in items})
+        products = {
+            product.id: product
+            for product in Product.objects.select_for_update().filter(id__in=product_ids).order_by("id")
+        }
+        for item in items:
+            stock.release(products[item.product_id], item.quantity, note="order_cancelled")
+
+        order.status = Order.Status.CANCELLED
+        order.cancel_reason = by
+        order.stock_status = Order.StockStatus.RELEASED
+        order.save(update_fields=["status", "cancel_reason", "stock_status", "updated_at"])
+    return order
+
+
+def save_address(user, data, *, address_id=None):
+    """Create or update one of a user's saved addresses."""
+    if address_id is not None:
+        address = Address.objects.get(pk=address_id, user=user)
+        for field, value in data.items():
+            setattr(address, field, value)
+        address.save()
+        return address
+    return Address.objects.create(user=user, **data)
