@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from apps.accounts.models import User
 from apps.catalog.tests.helpers import make_category, make_product
+from apps.orders.models import Order
 
 ADDRESS = {
     "full_name": "Nimal Perera",
@@ -60,9 +61,22 @@ def test_signed_in_checkout_via_api_creates_an_order(buyer, product):
 
 @pytest.mark.django_db
 def test_checkout_via_api_requires_authentication(client, product):
+    """The customer order API is signed-in only (see docs/ARCHITECTURE.md,
+    "REST API"); guest checkout is the web form, not this endpoint. An
+    anonymous call still gets our one error shape, not a bare DRF response."""
     add_to_cart(client, product, 1)
     response = client.post(reverse("api-orders"), ADDRESS, content_type="application/json")
     assert response.status_code in (401, 403)
+    body = response.json()
+    assert body["code"] in ("not_authenticated", "permission_denied")
+    assert "message" in body and "details" in body
+    assert not Order.objects.exists()
+
+
+@pytest.mark.django_db
+def test_listing_or_reading_orders_via_api_requires_authentication(client, product):
+    assert client.get(reverse("api-orders")).status_code in (401, 403)
+    assert client.get(reverse("api-order-detail", args=["ORD-00000000-0001"])).status_code in (401, 403)
 
 
 @pytest.mark.django_db
