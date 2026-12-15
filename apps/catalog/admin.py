@@ -17,7 +17,7 @@ class ProductAdminForm(forms.ModelForm):
 
     class Meta:
         model = Product
-        fields = ["category", "name", "slug", "sku", "description", "price", "is_active"]
+        fields = ["category", "name", "slug", "sku", "description", "price", "is_active", "is_featured"]
 
 
 class ProductImageInline(admin.TabularInline):
@@ -36,15 +36,15 @@ class CategoryAdmin(admin.ModelAdmin):
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     form = ProductAdminForm
-    list_display = ("name", "sku", "category", "price", "stock", "is_active")
-    list_filter = ("is_active", "category")
+    list_display = ("name", "sku", "category", "price", "stock", "is_active", "is_featured")
+    list_filter = ("is_active", "is_featured", "category")
     search_fields = ("name", "slug", "sku")
     prepopulated_fields = {"slug": ("name",)}
     readonly_fields = ("stock",)
     inlines = [ProductImageInline]
 
     def get_fields(self, request, obj=None):
-        base = ["category", "name", "slug", "sku", "description", "price", "is_active"]
+        base = ["category", "name", "slug", "sku", "description", "price", "is_active", "is_featured"]
         return base + ["initial_stock"] if obj is None else base + ["stock"]
 
     def has_delete_permission(self, request, obj=None):
@@ -61,3 +61,4 @@ class ProductAdmin(admin.ModelAdmin):
 @admin.register(ProductImage)
 class ProductImageAdmin(admin.ModelAdmin):
     list_display = ("product", "alt_text", "position")
+    search_fields = ("product__name", "product__sku")

@@ -7,10 +7,11 @@ Catalog imports nothing from other apps except core.
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
+from apps.catalog.validators import IMAGE_EXTENSIONS, validate_image_size
 from apps.core.models import TimeStampedModel
 
 
@@ -52,6 +53,7 @@ class Product(TimeStampedModel):
         help_text="Available units. Changed only through the stock service.",
     )
     is_active = models.BooleanField(default=True, help_text="Inactive products are hidden. Products are never deleted.")
+    is_featured = models.BooleanField(default=False, help_text="Shown on the home page.")
 
     class Meta:
         ordering = ["name"]
@@ -82,7 +84,11 @@ class Product(TimeStampedModel):
 
 class ProductImage(TimeStampedModel):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
-    image = models.ImageField(upload_to="products/")
+    image = models.ImageField(
+        upload_to="products/",
+        validators=[FileExtensionValidator(IMAGE_EXTENSIONS), validate_image_size],
+        help_text="JPG, PNG or WebP, 2 MB or smaller.",
+    )
     alt_text = models.CharField(max_length=200, blank=True)
     position = models.PositiveSmallIntegerField(default=0, help_text="Display order; lower numbers come first.")
 
