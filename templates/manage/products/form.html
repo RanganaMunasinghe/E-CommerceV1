@@ -1,0 +1,22 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}{% if product %}Edit product{% else %}Add product{% endif %} · {{ site.site_name }}{% endblock %}
+{% block manage_content %}
+  <h1>{% if product %}Edit {{ product.name }}{% else %}Add product{% endif %}</h1>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <p>{{ image_form.images.label_tag }} {{ image_form.images }}</p>
+    {{ image_form.images.errors }}
+    <button class="button" type="submit">Save</button>
+  </form>
+  {% if product %}
+    <h2>Images</h2>
+    <div class="gallery">
+      {% for image in product.images.all %}
+        <img class="gallery-image" src="{{ image.image.url }}" alt="{{ image.alt_text }}">
+      {% empty %}
+        <p class="empty">No images yet.</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

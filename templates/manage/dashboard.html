@@ -1,0 +1,28 @@
+{% extends "manage/base_manage.html" %}
+{% load money %}
+{% block title %}Dashboard · {{ site.site_name }}{% endblock %}
+{% block manage_content %}
+  <h1>Dashboard</h1>
+  <div class="grid">
+    <div class="card"><p class="meta">Orders today</p><p class="card-price">{{ today_order_count }}</p></div>
+    <div class="card"><p class="meta">Revenue today</p><p class="card-price">{{ today_revenue|money:currency }}</p></div>
+    <div class="card"><p class="meta">Pending orders</p><p class="card-price">{{ pending_orders_count }}</p></div>
+  </div>
+
+  <h2>Low stock</h2>
+  {% if low_stock_products %}
+    <table class="cart-table">
+      <thead><tr><th>Product</th><th>Stock</th></tr></thead>
+      <tbody>
+        {% for product in low_stock_products %}
+          <tr>
+            <td><a href="{% url 'dashboard_product_detail' product.slug %}">{{ product.name }}</a></td>
+            <td>{{ product.stock }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">No products are low on stock.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}Customers · {{ site.site_name }}{% endblock %}
+{% block manage_content %}
+  <h1>Customers</h1>
+  <table class="cart-table">
+    <thead><tr><th>Email</th><th>Name</th><th>Orders</th><th>Joined</th></tr></thead>
+    <tbody>
+      {% for customer in page_obj %}
+        <tr>
+          <td>{{ customer.email }}</td>
+          <td>{{ customer.full_name }}</td>
+          <td>{{ customer.order_count }}</td>
+          <td>{{ customer.date_joined }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="empty">No customers yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="pagination" aria-label="Pages">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

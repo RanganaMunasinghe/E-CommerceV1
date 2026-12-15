@@ -1,0 +1,45 @@
+{% extends "manage/base_manage.html" %}
+{% block title %}Orders · {{ site.site_name }}{% endblock %}
+{% block manage_content %}
+  <h1>Orders</h1>
+  <form class="filters" method="get">
+    <label>Status
+      <select name="status">
+        <option value="">Any</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>From <input type="date" name="date_from" value="{{ request.GET.date_from|default:'' }}"></label>
+    <label>To <input type="date" name="date_to" value="{{ request.GET.date_to|default:'' }}"></label>
+    <label>Search (number or email) <input type="search" name="search" value="{{ request.GET.search|default:'' }}"></label>
+    <button type="submit">Apply</button>
+    <a href="{% url 'dashboard_order_list' %}">Clear</a>
+  </form>
+
+  <table class="cart-table">
+    <thead><tr><th>Order #</th><th>Customer</th><th>Status</th><th>Total</th><th>Placed</th></tr></thead>
+    <tbody>
+      {% for order in page_obj %}
+        <tr>
+          <td><a href="{% url 'dashboard_order_detail' order.order_number %}">{{ order.order_number }}</a></td>
+          <td>{{ order.user.email|default:order.guest_email }}</td>
+          <td>{{ order.status }}</td>
+          <td>{{ order.currency }} {{ order.total }}</td>
+          <td>{{ order.placed_at }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="empty">No orders match these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="pagination" aria-label="Pages">
+      {% if page_obj.has_previous %}<a href="?{{ query_params }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?{{ query_params }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}
