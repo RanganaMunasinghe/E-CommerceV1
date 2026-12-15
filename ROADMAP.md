@@ -12,7 +12,7 @@ Decisions confirmed by the owner are stated without a mark. **†** marks a desi
 | 2 | Catalog | `phase-2-catalog` | **Merged** to `main`, tagged `phase-2` |
 | 3 | Cart and Stock | `phase-3-cart-stock` | **Merged** to `main`, tagged `phase-3` |
 | 4 | Accounts and Orders | `phase-4-accounts-orders` | **Merged** to `main`, tagged `phase-4` |
-| 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | In review |
+| 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | **Merged** to `main`, tagged `phase-5` |
 | 6 | PayHere, PDPA and Hardening | `phase-6-payments-privacy` | Not started |
 | 7 | Testing, Deployment and Documentation | `phase-7-release` | Not started |
 
@@ -186,7 +186,7 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 
 ## Phase 5: Admin Dashboard and API Keys
 
-**Status: In review** on branch `phase-5-dashboard-api`. Not merged, tagged, or started on Phase 6 yet.
+**Status: Merged** to `main` and tagged `phase-5`. CI green on PostgreSQL.
 
 **Objective:** staff run the shop from a custom dashboard, and trusted programs use scoped API keys.
 
@@ -286,6 +286,7 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 - Loading and error states.
 - Custom 404 and 500 pages.
 - Lighthouse accessibility and best-practices checks, fixing the main findings.
+- Dashboard: reorder and delete product images.
 
 **Scope: deployment**
 - Dockerfile, and Docker Compose with PostgreSQL.
