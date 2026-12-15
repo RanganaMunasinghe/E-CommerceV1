@@ -11,7 +11,7 @@ Decisions confirmed by the owner are stated without a mark. **†** marks a desi
 | 1 | Foundation | `phase-1-foundation` | **Merged** to `main`, tagged `phase-1` |
 | 2 | Catalog | `phase-2-catalog` | **Merged** to `main`, tagged `phase-2` |
 | 3 | Cart and Stock | `phase-3-cart-stock` | **Merged** to `main`, tagged `phase-3` |
-| 4 | Accounts and Orders | `phase-4-accounts-orders` | In review on `phase-4-accounts-orders`, CI green, not merged |
+| 4 | Accounts and Orders | `phase-4-accounts-orders` | **Merged** to `main`, tagged `phase-4` |
 | 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | Not started |
 | 6 | PayHere, PDPA and Hardening | `phase-6-payments-privacy` | Not started |
 | 7 | Testing, Deployment and Documentation | `phase-7-release` | Not started |
@@ -157,7 +157,7 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 
 ## Phase 4: Accounts and Orders
 
-**Status: In review** on `phase-4-accounts-orders`, CI green, not merged.
+**Status: Merged** to `main` and tagged `phase-4`. CI green on PostgreSQL.
 
 **Objective:** guests and registered customers can place and manage orders.
 
@@ -200,6 +200,7 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 - Audit logging of every write made with an API key.
 - Admin API, authenticated by API key only.
 - No delete endpoints for products or orders; deactivate or cancel.
+- Small leftover from Phase 4: a default flag on a customer's saved addresses, so one can be marked as the one to use first at checkout.
 
 **Dependencies:** Phases 2 to 4.
 

@@ -2,7 +2,7 @@
 
 A reusable e-commerce website for Sri Lankan shops, built with Django. One codebase is configured for each client shop; it is never copied per client.
 
-> **Project status:** the roadmap is approved (14 December 2026). Phases 1 (foundation), 2 (catalog) and 3 (cart and stock reservation) are merged to `main` and tagged `phase-1`, `phase-2` and `phase-3`. Phase 4 (accounts and orders) is **in review on `phase-4-accounts-orders`, CI green, not merged**. The commands below work on `main`.
+> **Project status:** the roadmap is approved (14 December 2026). Phases 1 (foundation), 2 (catalog), 3 (cart and stock reservation) and 4 (accounts and orders) are merged to `main` and tagged `phase-1`, `phase-2`, `phase-3` and `phase-4`. The commands below work on `main`.
 
 ## Planned features
 
