@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Your addresses · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Your saved addresses</h1>
+  {% if not addresses %}
+    <div class="empty"><p>You have no saved addresses yet.</p></div>
+  {% else %}
+    <ul>
+      {% for address in addresses %}
+        <li>
+          {{ address.full_name }}, {{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}, {{ address.city }}, {{ address.district }} &mdash; {{ address.phone }}
+          <a href="{% url 'address_edit' address.pk %}">Edit</a>
+          <form method="post" action="{% url 'address_delete' address.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" class="button remove">Delete</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <p><a class="button" href="{% url 'address_create' %}">Add an address</a></p>
+{% endblock %}

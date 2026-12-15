@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Order {{ order.order_number }} confirmed · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Thank you for your order</h1>
+  <p>Order number: <strong>{{ order.order_number }}</strong></p>
+  <p>Payment method: {{ order.get_payment_method_display }}</p>
+
+  <table class="cart-table">
+    <thead><tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Line total</th></tr></thead>
+    <tbody>
+      {% for item in order.items.all %}
+        <tr>
+          <td>{{ item.product_name }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ item.unit_price|money:order.currency }}</td>
+          <td>{{ item.line_total|money:order.currency }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="cart-subtotal">Total: {{ order.total|money:order.currency }}</p>
+
+  <h2>Shipping to</h2>
+  <p>
+    {{ order.shipping_full_name }}<br>
+    {{ order.shipping_line1 }}{% if order.shipping_line2 %}, {{ order.shipping_line2 }}{% endif %}<br>
+    {{ order.shipping_city }}, {{ order.shipping_district }}<br>
+    {{ order.shipping_phone }}
+  </p>
+
+  <p>We have emailed a confirmation to you.</p>
+  <p><a href="{% url 'product_list' %}">Continue shopping</a></p>
+{% endblock %}

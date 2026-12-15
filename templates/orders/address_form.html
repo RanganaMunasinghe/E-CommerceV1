@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{% if address %}Edit address{% else %}Add an address{% endif %} · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>{% if address %}Edit address{% else %}Add an address{% endif %}</h1>
+  <form method="post" class="form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>
+    {% endfor %}
+    <button type="submit" class="button">Save</button>
+  </form>
+  <p><a href="{% url 'address_list' %}">Back to your addresses</a></p>
+{% endblock %}

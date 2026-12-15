@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Checkout · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Checkout</h1>
+
+  <section>
+    <h2>Your order</h2>
+    <table class="cart-table">
+      <thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Line total</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.product.price|money:site.currency }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.line_total|money:site.currency }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="cart-subtotal">Subtotal: {{ subtotal|money:site.currency }}</p>
+  </section>
+
+  {% if saved_addresses %}
+    <section>
+      <h2>Use a saved address</h2>
+      <ul>
+        {% for address in saved_addresses %}
+          <li>
+            <a href="?address={{ address.pk }}">{{ address.full_name }}, {{ address.line1 }}, {{ address.city }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section>
+    <h2>Shipping details</h2>
+    <form method="post" class="form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <p>
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.help_text %}<span class="meta">{{ field.help_text }}</span>{% endif %}
+          {{ field.errors }}
+        </p>
+      {% endfor %}
+      <button type="submit" class="button">Place order</button>
+    </form>
+  </section>
+{% endblock %}
