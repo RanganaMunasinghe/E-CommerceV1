@@ -56,3 +56,30 @@ def add_product_images(product, files):
             ProductImage.objects.create(product=product, image=image_file, position=position + index)
         )
     return images
+
+
+def product_audit_summary(data):
+    """A small, JSON-safe summary of a product write for the audit log:
+    only name, sku, price and is_active, plus the category's slug — never
+    the raw cleaned_data a form produced, which can carry a Category model
+    instance, a Decimal, or an uploaded image file (see
+    docs/ARCHITECTURE.md, "Staff dashboard and roles")."""
+    summary = {}
+    for field in ("name", "sku", "is_active"):
+        if field in data:
+            summary[field] = data[field]
+    if "price" in data:
+        summary["price"] = str(data["price"])
+    if "category" in data:
+        summary["category"] = data["category"].slug
+    return summary
+
+
+def category_audit_summary(data):
+    """Same idea as product_audit_summary, for a category write: only
+    name and is_active."""
+    summary = {}
+    for field in ("name", "is_active"):
+        if field in data:
+            summary[field] = data[field]
+    return summary

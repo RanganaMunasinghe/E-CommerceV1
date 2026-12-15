@@ -4,8 +4,6 @@ endpoint — products are deactivated, never deleted. Every write is
 recorded in the audit log.
 """
 
-from decimal import Decimal
-
 from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -37,13 +35,12 @@ class AdminProductDetailView(APIView):
         before = {"price": str(product.price), "is_active": product.is_active}
         services.update_product(product, serializer.validated_data)
 
-        after = {key: (str(value) if isinstance(value, Decimal) else value) for key, value in serializer.validated_data.items()}
         record_for_api_key(
             request.auth,
             action="product.updated",
             target_type="Product",
             target_id=product.slug,
-            details={"before": before, "after": after},
+            details={"before": before, "after": services.product_audit_summary(serializer.validated_data)},
         )
         shop = SiteSettings.load()
         return Response(

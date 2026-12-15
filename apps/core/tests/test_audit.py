@@ -2,9 +2,14 @@
 API-key actions (see docs/ARCHITECTURE.md, "Staff dashboard and roles" and
 "REST API")."""
 
+from datetime import date
+from decimal import Decimal
+
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.accounts.models import ApiKey, User
+from apps.catalog.tests.helpers import make_category
 from apps.core import audit
 from apps.core.models import AuditLog
 
@@ -42,3 +47,60 @@ def test_details_are_stored_as_given():
     )
     entry = AuditLog.objects.get()
     assert entry.details == {"to": "PROCESSING"}
+
+
+# ---- JSON safety: a regression test for "TypeError: Object of type
+# Category is not JSON serializable" found by manual testing of
+# product_create/product_edit in apps/core/dashboard/views_products.py ----
+
+@pytest.mark.django_db
+def test_a_decimal_in_details_is_stored_as_a_string():
+    audit.record(
+        actor="manager@example.com", action="product.updated", target_type="Product", target_id="p",
+        details={"price": Decimal("120.00")},
+    )
+    entry = AuditLog.objects.get()
+    assert entry.details == {"price": "120.00"}
+
+
+@pytest.mark.django_db
+def test_a_model_instance_in_details_is_stored_as_its_slug():
+    category = make_category("Tea", "tea")
+    audit.record(
+        actor="manager@example.com", action="product.updated", target_type="Product", target_id="p",
+        details={"category": category},
+    )
+    entry = AuditLog.objects.get()
+    assert entry.details == {"category": "tea"}
+
+
+@pytest.mark.django_db
+def test_a_date_in_details_is_stored_as_an_iso_string():
+    audit.record(
+        actor="manager@example.com", action="report.viewed", target_type="Report", target_id="r",
+        details={"date": date(2026, 12, 15)},
+    )
+    entry = AuditLog.objects.get()
+    assert entry.details == {"date": "2026-12-15"}
+
+
+@pytest.mark.django_db
+def test_an_uploaded_file_in_details_is_never_stored_raw():
+    upload = SimpleUploadedFile("photo.jpg", b"not-a-real-image")
+    audit.record(
+        actor="manager@example.com", action="product.updated", target_type="Product", target_id="p",
+        details={"images": [upload]},
+    )
+    entry = AuditLog.objects.get()
+    assert entry.details == {"images": ["<uploaded file: photo.jpg>"]}
+
+
+@pytest.mark.django_db
+def test_nested_dicts_are_made_json_safe_too():
+    category = make_category("Tea", "tea")
+    audit.record(
+        actor="manager@example.com", action="product.updated", target_type="Product", target_id="p",
+        details={"before": {"category": category, "price": Decimal("10.00")}},
+    )
+    entry = AuditLog.objects.get()
+    assert entry.details == {"before": {"category": "tea", "price": "10.00"}}

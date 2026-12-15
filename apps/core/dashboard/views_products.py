@@ -31,7 +31,9 @@ def product_list(request):
 
 @staff_group_required
 def product_detail(request, slug):
-    product = get_object_or_404(Product.objects.select_related("category"), slug=slug)
+    product = get_object_or_404(
+        Product.objects.select_related("category").prefetch_related("images"), slug=slug
+    )
     adjustment_form = StockAdjustmentForm()
 
     if request.method == "POST" and request.POST.get("action") == "adjust_stock":
@@ -80,7 +82,11 @@ def product_create(request):
             )
             services.add_product_images(product, image_form.cleaned_data["images"])
             record_for_user(
-                request.user, action="product.created", target_type="Product", target_id=product.slug, details=data
+                request.user,
+                action="product.created",
+                target_type="Product",
+                target_id=product.slug,
+                details=services.product_audit_summary(data),
             )
             messages.success(request, f"{product.name} was created.")
             return redirect("dashboard_product_detail", slug=product.slug)
@@ -92,12 +98,16 @@ def product_create(request):
 
 @shop_manager_required
 def product_edit(request, slug):
-    product = get_object_or_404(Product, slug=slug)
+    product = get_object_or_404(Product.objects.select_related("category"), slug=slug)
     if request.method == "POST":
+        # Captured before the form touches the instance: ModelForm.is_valid()
+        # calls _post_clean(), which writes cleaned values straight onto
+        # instance (the same `product` object passed in below), so reading
+        # "before" afterwards would already show the new values.
+        before = {"price": str(product.price), "is_active": product.is_active, "category": product.category.slug}
         form = ProductForm(request.POST, instance=product)
         image_form = ProductImageUploadForm(request.POST, request.FILES)
         if form.is_valid() and image_form.is_valid():
-            before = {"price": str(product.price), "is_active": product.is_active}
             data = {field: form.cleaned_data[field] for field in form.Meta.fields}
             services.update_product(product, data)
             if image_form.cleaned_data["images"]:
@@ -107,7 +117,7 @@ def product_edit(request, slug):
                 action="product.updated",
                 target_type="Product",
                 target_id=product.slug,
-                details={"before": before, "after": data},
+                details={"before": before, "after": services.product_audit_summary(data)},
             )
             messages.success(request, f"{product.name} was updated.")
             return redirect("dashboard_product_detail", slug=product.slug)
@@ -147,7 +157,11 @@ def category_create(request):
         if form.is_valid():
             category = form.save()
             record_for_user(
-                request.user, action="category.created", target_type="Category", target_id=category.slug
+                request.user,
+                action="category.created",
+                target_type="Category",
+                target_id=category.slug,
+                details=services.category_audit_summary(form.cleaned_data),
             )
             messages.success(request, f"{category.name} was created.")
             return redirect("dashboard_category_list")
@@ -160,11 +174,16 @@ def category_create(request):
 def category_edit(request, slug):
     category = get_object_or_404(Category, slug=slug)
     if request.method == "POST":
+        before = {"name": category.name, "is_active": category.is_active}
         form = CategoryForm(request.POST, instance=category)
         if form.is_valid():
             form.save()
             record_for_user(
-                request.user, action="category.updated", target_type="Category", target_id=category.slug
+                request.user,
+                action="category.updated",
+                target_type="Category",
+                target_id=category.slug,
+                details={"before": before, "after": services.category_audit_summary(form.cleaned_data)},
             )
             messages.success(request, f"{category.name} was updated.")
             return redirect("dashboard_category_list")

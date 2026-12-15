@@ -15,6 +15,15 @@
     </p>
   {% endif %}
 
+  <h2>Images</h2>
+  <div class="gallery">
+    {% for image in product.images.all %}
+      <img class="gallery-image" src="{{ image.image.url }}" alt="{{ image.alt_text }}">
+    {% empty %}
+      <p class="empty">No images yet.</p>
+    {% endfor %}
+  </div>
+
   <h2>Adjust stock</h2>
   <form method="post">
     {% csrf_token %}
