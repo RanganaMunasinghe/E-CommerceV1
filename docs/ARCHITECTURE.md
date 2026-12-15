@@ -254,6 +254,73 @@ A failed or cancelled payment attempt leaves the order PENDING and its stock hel
 - Stock returns exactly once.
 - No refund is ever made automatically. What happens to the money when a **paid** order is cancelled is an open question in the roadmap.
 
+## Checkout and order placement (Phase 4)
+
+### Order lifecycle (plain text)
+
+```
+                 place_order                 staff            staff            staff
+   (cart) ─────────────────────► PENDING ─────────► PROCESSING ────► SHIPPED ────► DELIVERED
+                                    │  │                │
+                     customer /    │  │   staff         │
+                     payment expiry│  └──────────────────┘
+                     (CANCEL) ◄────┘        (CANCEL)
+                                    │
+                        Shop Manager restores
+                        (payment-expiry cancels only,
+                         verified payment, stock re-reserved)
+                                    ▲
+                                CANCELLED
+```
+
+SHIPPED and DELIVERED are terminal in this phase (no cancel, no restore). The
+`CANCELLED → PENDING` restore path is Phase 6 (payment review); Phase 4 only
+ever reaches CANCELLED from PENDING, by the customer.
+
+### Checkout (`apps.orders.services.place_order`)
+
+1. Lock order, exactly the sequence in "Lock order" above: the `Cart` row,
+   then its `CartItem` rows ascending by id (`apps.cart.services.lock_cart_and_items`,
+   shared with the cart app so both follow one lock path on the same cart),
+   then the `Product` rows ascending by id. No `Order` row exists yet to lock.
+2. An empty cart (nothing left to check out, including a cart already
+   checked out by a concurrent request) aborts with `EmptyCart`; no order,
+   no stock change.
+3. For each item, still following "Checkout finds an expired item" above:
+   a still-valid HELD item is transferred as-is (its stock stays reserved,
+   never touched again). An item whose hold has expired is released and
+   reserved again for the same quantity, in the same transaction, which
+   cannot fail while this checkout holds the product's row lock; the
+   `ItemsUnavailable` path stays in place for correctness if that ever
+   changes, and the customer is told which items it affects.
+4. Any `ItemsUnavailable` aborts the whole transaction: nothing is written,
+   including the release/reserve pair above, and no order is created.
+5. Otherwise: create the `Order` (COD, stock COMMITTED, no payment
+   timeout), copy each line into `OrderItem`, mark the transferred
+   `CartItem` rows TRANSFERRED and delete them, and queue the confirmation
+   email with `transaction.on_commit` so a mail failure can never undo the
+   order.
+
+### Cancellation (`apps.orders.services.cancel_order`)
+
+1. Lock the `Order` row, then the `Product` rows of its items, ascending by
+   id (lock order again, skipping the cart and payment steps this call has
+   none of).
+2. Re-check status **under the lock**: only PENDING may be cancelled. A
+   second concurrent cancel finds it already CANCELLED and is refused, so
+   stock is released exactly once.
+3. Release each item's stock, set `status=CANCELLED`,
+   `cancel_reason=CUSTOMER`, `stock_status=RELEASED`.
+
+### Guest confirmation page
+
+The order number is kept in the placing session (`request.session`) after
+checkout, and never removed, so a refresh still works for that same
+session. It is never looked up by number alone: a request is shown the page
+only if it is the logged-in owner, or the session that placed it. Anyone
+else — including a guest who closed that session — uses the separate
+order-number-plus-email lookup page instead.
+
 ## PayHere
 
 ### Confirmed payment rules
