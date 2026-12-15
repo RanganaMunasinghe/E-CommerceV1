@@ -97,6 +97,29 @@ def test_unknown_category_is_not_found(client):
 
 
 @pytest.mark.django_db
+def test_category_filter_includes_products_from_child_categories(client):
+    drinks = make_category("Drinks", "drinks")
+    tea = make_category("Tea", "tea", parent=drinks)
+    herbal = make_category("Herbal", "herbal", parent=tea)
+    make_product(drinks, "soda", name="Soda")
+    make_product(tea, "green", name="Green Tea")
+    make_product(herbal, "chamomile", name="Chamomile")
+    spices = make_category("Spices", "spices")
+    make_product(spices, "clove", name="Clove Spice")
+
+    response = client.get(reverse("category_detail", args=["drinks"]))
+    assert b"Soda" in response.content
+    assert b"Green Tea" in response.content
+    assert b"Chamomile" in response.content
+    assert b"Clove Spice" not in response.content
+
+    response = client.get(reverse("product_list"), {"category": "tea"})
+    assert b"Green Tea" in response.content
+    assert b"Chamomile" in response.content
+    assert b"Soda" not in response.content
+
+
+@pytest.mark.django_db
 def test_custom_404_page_is_used(client):
     response = client.get("/no-such-page/")
     assert response.status_code == 404

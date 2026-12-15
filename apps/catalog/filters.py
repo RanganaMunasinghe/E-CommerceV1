@@ -15,6 +15,16 @@ SORT_CHOICES = [
 ]
 
 
+def _category_and_descendant_ids(category):
+    """A category's id plus every id below it, any number of levels deep."""
+    ids = [category.pk]
+    level = [category.pk]
+    while level:
+        level = list(Category.objects.filter(parent_id__in=level).values_list("pk", flat=True))
+        ids.extend(level)
+    return ids
+
+
 class ProductFilter(django_filters.FilterSet):
     q = django_filters.CharFilter(method="filter_search", label="Search")
     category = django_filters.ModelChoiceFilter(
@@ -23,6 +33,7 @@ class ProductFilter(django_filters.FilterSet):
         queryset=Category.objects.filter(is_active=True),
         label="Category",
         empty_label="All categories",
+        method="filter_category",
     )
     min_price = django_filters.NumberFilter(field_name="price", lookup_expr="gte", label="Minimum price")
     max_price = django_filters.NumberFilter(field_name="price", lookup_expr="lte", label="Maximum price")
@@ -32,6 +43,11 @@ class ProductFilter(django_filters.FilterSet):
     class Meta:
         model = Product
         fields = []
+
+    def filter_category(self, queryset, name, value):
+        if value is None:
+            return queryset
+        return queryset.filter(category_id__in=_category_and_descendant_ids(value))
 
     def filter_search(self, queryset, name, value):
         value = value.strip()
