@@ -117,6 +117,9 @@ SITE_NAME = env("SITE_NAME", default="My Shop")
 SITE_URL = env("SITE_URL", default="http://127.0.0.1:8000")
 CURRENCY = env("CURRENCY", default="LKR")
 
+# How long a cart reservation holds stock before it may be released. Refreshed by cart activity.
+CART_RESERVATION_MINUTES = env.int("CART_RESERVATION_MINUTES", default=15)
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",

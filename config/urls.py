@@ -8,6 +8,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 
+from apps.cart.api import CartItemDetailView, CartItemsView, CartView
 from apps.catalog.api import CategoryViewSet, ProductViewSet
 
 # One router for every /api/v1/ endpoint. Each app adds its viewsets here.
@@ -23,7 +24,11 @@ urlpatterns = [
         SpectacularSwaggerView.as_view(url_name="api-schema", permission_classes=[AllowAny]),
         name="api-docs",
     ),
+    path("api/v1/cart/", CartView.as_view(), name="api-cart"),
+    path("api/v1/cart/items/", CartItemsView.as_view(), name="api-cart-items"),
+    path("api/v1/cart/items/<int:item_id>/", CartItemDetailView.as_view(), name="api-cart-item-detail"),
     path("api/v1/", include(api_v1_router.urls)),
+    path("", include("apps.cart.urls")),
     path("", include("apps.catalog.urls")),
 ]
 

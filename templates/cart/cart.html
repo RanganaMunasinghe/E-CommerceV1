@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Cart · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Your cart</h1>
+
+  <p class="meta" data-cart-note>
+    Items are held for {{ reservation_minutes }} minutes from when they are added or last changed.
+  </p>
+
+  <div data-cart-root>
+    {% if not items %}
+      <div class="empty" data-cart-empty>
+        <p>Your cart is empty.</p>
+        <p><a href="{% url 'product_list' %}">Browse products</a> to add something.</p>
+      </div>
+    {% else %}
+      <table class="cart-table" data-cart-table>
+        <thead>
+          <tr><th>Product</th><th>Price</th><th>Quantity</th><th>Line total</th><th></th></tr>
+        </thead>
+        <tbody data-cart-items>
+          {% for item in items %}
+            <tr data-cart-item-row="{{ item.id }}">
+              <td><a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a></td>
+              <td data-cart-item-price>{{ item.product.price|money:site.currency }}</td>
+              <td>
+                <button type="button" class="qty-button" data-cart-decrease="{{ item.id }}" aria-label="Decrease quantity">-</button>
+                <span data-cart-item-quantity="{{ item.id }}">{{ item.quantity }}</span>
+                <button type="button" class="qty-button" data-cart-increase="{{ item.id }}" aria-label="Increase quantity">+</button>
+              </td>
+              <td data-cart-item-total="{{ item.id }}">{{ item.line_total|money:site.currency }}</td>
+              <td><button type="button" class="button remove" data-cart-remove="{{ item.id }}">Remove</button></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="cart-subtotal">Subtotal: <span data-cart-subtotal>{{ subtotal|money:site.currency }}</span></p>
+    {% endif %}
+    <p class="cart-message" data-cart-message aria-live="polite"></p>
+  </div>
+{% endblock %}
+{% block extra_js %}
+  <script>window.CART_API = { cart: "{% url 'api-cart' %}", items: "{% url 'api-cart-items' %}" };</script>
+{% endblock %}

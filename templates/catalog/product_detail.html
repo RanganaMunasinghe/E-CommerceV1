@@ -21,7 +21,15 @@
       <h1>{{ product.name }}</h1>
       <p class="card-price">{{ product.price|money:site.currency }}</p>
       {% with stock=product|availability:site.low_stock_threshold %}
-        <p class="stock stock-{{ stock.state }}">{{ stock.label }}</p>
+        <p class="stock stock-{{ stock.state }}" data-stock-label="{{ product.id }}">{{ stock.label }}</p>
+        {% if stock.state != "out_of_stock" %}
+          <form class="add-to-cart-form" data-add-to-cart-form data-product-id="{{ product.id }}" data-product-slug="{{ product.slug }}">
+            <label class="visually-hidden" for="quantity">Quantity</label>
+            <input type="number" id="quantity" name="quantity" value="1" min="1" {% if stock.units_left %}max="{{ stock.units_left }}"{% endif %}>
+            <button type="submit" class="button">Add to cart</button>
+          </form>
+        {% endif %}
+        <p class="add-to-cart-message" data-add-to-cart-message aria-live="polite"></p>
       {% endwith %}
       <p class="meta">SKU {{ product.sku }}</p>
       {% if product.description %}<div class="description">{{ product.description|linebreaksbr }}</div>{% endif %}
