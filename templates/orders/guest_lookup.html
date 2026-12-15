@@ -24,5 +24,13 @@
       </tbody>
     </table>
     <p class="cart-subtotal">Total: {{ order.total|money:order.currency }}</p>
+
+    <h3>Shipping address</h3>
+    <p>
+      {{ order.shipping_full_name }}<br>
+      {{ order.shipping_line1 }}{% if order.shipping_line2 %}, {{ order.shipping_line2 }}{% endif %}<br>
+      {{ order.shipping_city }}, {{ order.shipping_district }}<br>
+      {{ order.shipping_phone }}
+    </p>
   {% endif %}
 {% endblock %}
