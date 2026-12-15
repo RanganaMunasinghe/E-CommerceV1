@@ -48,6 +48,15 @@ class CannotCancel(Exception):
     """This order is not in a state that can be cancelled."""
 
 
+class InvalidTransition(Exception):
+    """This order status change is not allowed from the order's current status."""
+
+    def __init__(self, from_status, to_status):
+        self.from_status = from_status
+        self.to_status = to_status
+        super().__init__(f"Cannot move an order from {from_status} to {to_status}.")
+
+
 def _order_number_prefix(moment):
     return f"ORD-{moment:%Y%m%d}-"
 
@@ -160,11 +169,29 @@ def place_order(cart, *, address, payment_method=Order.PaymentMethod.COD, user=N
     return order
 
 
+#: Statuses a customer may cancel from, versus staff (see docs/ARCHITECTURE.md, "Cancellation").
+CUSTOMER_CANCELLABLE_STATUSES = {Order.Status.PENDING}
+STAFF_CANCELLABLE_STATUSES = {Order.Status.PENDING, Order.Status.PROCESSING}
+
+#: Ordinary (non-cancel) staff transitions (see docs/ARCHITECTURE.md, "Valid transitions").
+STAFF_STATUS_TRANSITIONS = {
+    Order.Status.PENDING: Order.Status.PROCESSING,
+    Order.Status.PROCESSING: Order.Status.SHIPPED,
+    Order.Status.SHIPPED: Order.Status.DELIVERED,
+}
+
+
 def cancel_order(order, *, by=Order.CancelReason.CUSTOMER):
-    """Cancel a PENDING order and release its stock exactly once."""
+    """Cancel an order and release its stock exactly once.
+
+    Customers may only cancel while PENDING; staff may also cancel a
+    PROCESSING order. A second concurrent cancel re-checks status under the
+    row lock and finds it already CANCELLED, so stock is released only once.
+    """
+    allowed_statuses = STAFF_CANCELLABLE_STATUSES if by == Order.CancelReason.STAFF else CUSTOMER_CANCELLABLE_STATUSES
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order.pk)
-        if order.status != Order.Status.PENDING:
+        if order.status not in allowed_statuses:
             raise CannotCancel(order.status)
 
         items = list(order.items.order_by("product_id"))
@@ -183,6 +210,37 @@ def cancel_order(order, *, by=Order.CancelReason.CUSTOMER):
     return order
 
 
+def advance_order_status(order, new_status):
+    """Move an order forward: PENDING->PROCESSING->SHIPPED->DELIVERED.
+
+    Locks the order row and re-checks its status under the lock, so two
+    staff changing the same order at once cannot both succeed (see
+    docs/ARCHITECTURE.md, "Lock order").
+    """
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if STAFF_STATUS_TRANSITIONS.get(order.status) != new_status:
+            raise InvalidTransition(order.status, new_status)
+        order.status = new_status
+        order.save(update_fields=["status", "updated_at"])
+    return order
+
+
+def update_order_status(order, new_status, *, by=Order.CancelReason.STAFF):
+    """Single entry point for staff and API-key order status changes.
+
+    Dispatches to cancel_order (for CANCELLED) or advance_order_status (for
+    every other legal move), so the dashboard and the admin API share one
+    rule set and one error.
+    """
+    if new_status == Order.Status.CANCELLED:
+        try:
+            return cancel_order(order, by=by)
+        except CannotCancel:
+            raise InvalidTransition(order.status, new_status)
+    return advance_order_status(order, new_status)
+
+
 def save_address(user, data, *, address_id=None):
     """Create or update one of a user's saved addresses."""
     if address_id is not None:
@@ -192,3 +250,13 @@ def save_address(user, data, *, address_id=None):
         address.save()
         return address
     return Address.objects.create(user=user, **data)
+
+
+def set_default_address(user, address):
+    """Mark one of a customer's saved addresses as the one to use first at
+    checkout, unmarking any other. Only one address per user may be default."""
+    with transaction.atomic():
+        Address.objects.filter(user=user).exclude(pk=address.pk).update(is_default=False)
+        address.is_default = True
+        address.save(update_fields=["is_default", "updated_at"])
+    return address

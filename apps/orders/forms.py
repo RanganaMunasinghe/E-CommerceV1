@@ -11,7 +11,7 @@ ADDRESS_FIELDS = ["full_name", "phone", "line1", "line2", "city", "district"]
 class AddressForm(forms.ModelForm):
     class Meta:
         model = Address
-        fields = ADDRESS_FIELDS
+        fields = ADDRESS_FIELDS + ["is_default"]
         widgets = {
             "line2": forms.TextInput(),
         }
