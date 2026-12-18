@@ -50,7 +50,7 @@ SQLite is used for local development, PostgreSQL in CI and production.
 | `catalog` | `Category`, `Product`, `ProductImage` | Products, stock quantity, `stock.py` |
 | `cart` | `Cart`, `CartItem` | Carts, cart reservations, cart merge |
 | `orders` | `Address`, `Order`, `OrderItem`, `StockMovement`, `DeliveryZone` † (Phase 6) | Checkout, order lifecycle, order stock holds, delivery fees, confirmation email |
-| `payments` | `Payment`, `PaymentNotification` † (Phase 6) | PayHere checkout, webhook, Retrieval API, payment review, expiry of unpaid orders |
+| `payments` | `Payment`, `PaymentNotification`, `PaymentLookup` (Phase 6) | PayHere checkout, webhook, Retrieval API, payment review, expiry of unpaid orders |
 | `privacy` | `ConsentRecord` (Phase 6) | Consent, export, anonymisation, retention, privacy and terms pages |
 
 `DeliveryZone` belongs to `orders` † because checkout needs it and `orders` may not import `payments`.
@@ -252,7 +252,9 @@ A failed or cancelled payment attempt leaves the order PENDING and its stock hel
 - Customers may cancel their own orders only while PENDING.
 - Staff may cancel orders while PENDING or PROCESSING.
 - Stock returns exactly once.
-- No refund is ever made automatically. What happens to the money when a **paid** order is cancelled is an open question in the roadmap.
+- No refund is ever made automatically.
+- **A paid order that is cancelled** (confirmed 18 December 2026) keeps `payment_status` PAID, releases its stock, and its confirming payment is flagged for Shop Manager review (`PAID_ORDER_CANCELLED`). Refunds are arranged by hand outside the app; the Shop Manager records the decision.
+- Orders may not import payments, so `cancel_locked_order` sends the `order_cancelling` signal inside the cancelling transaction, after the Order row is locked and before any Product row is locked; the payments app's receiver flags the payment. Customer cancellation, staff cancellation and payment expiry all go through `cancel_locked_order`, so stock is released by one code path.
 
 ## Checkout and order placement (Phase 4)
 
@@ -295,11 +297,22 @@ ever reaches CANCELLED from PENDING, by the customer.
    changes, and the customer is told which items it affects.
 4. Any `ItemsUnavailable` aborts the whole transaction: nothing is written,
    including the release/reserve pair above, and no order is created.
-5. Otherwise: create the `Order` (COD, stock COMMITTED, no payment
-   timeout), copy each line into `OrderItem`, mark the transferred
+5. Otherwise: work out the delivery fee (see "Delivery fees"; an inactive
+   district aborts with `DeliveryUnavailable` and nothing is written), then
+   create the `Order` (COD: stock COMMITTED, no payment timeout; PayHere:
+   stock HELD, `payment_due_at` = `placed_at` + 30 minutes), copy each line into `OrderItem`, mark the transferred
    `CartItem` rows TRANSFERRED and delete them, and queue the confirmation
    email with `transaction.on_commit` so a mail failure can never undo the
-   order.
+   order. A PayHere order's confirmation email is sent only when payment is
+   confirmed (or the Shop Manager restores it).
+
+### Delivery fees (Phase 6)
+
+- `DeliveryZone` (in `orders`): one row per district, all 25 created by a data migration with example fees (Colombo 300, Gampaha and Kalutara 350, others 450, in the shop currency). Change them in Django admin; rows are never added or deleted there.
+- An inactive zone means no delivery to that district: checkout refuses it and nothing is written.
+- `SiteSettings.free_delivery_threshold`: when set, a subtotal **at or above** it has free delivery. Empty means never free.
+- The fee is computed on the server at checkout and copied onto the order (`delivery_fee`, `total` = subtotal + fee); a later fee change never alters an existing order. The checkout page shows a live estimate from a fee table; the server's figure is the one charged.
+- Unpaid PayHere orders are not counted in the daily sales figures.
 
 ### Cancellation (`apps.orders.services.cancel_order`)
 
@@ -400,7 +413,17 @@ Refunds are arranged by a person outside this application; the dashboard records
 
 ### Documentation findings
 
-From the official [Checkout API](https://support.payhere.lk/api-&-mobile-sdk/checkout-api) and [Retrieval API](https://support.payhere.lk/api-&-mobile-sdk/retrieval-api) pages, read on 14 December 2026. **Nothing has been tested in the sandbox yet.** Re-check both pages when Phase 6 starts.
+From the official [Checkout API](https://support.payhere.lk/api-&-mobile-sdk/checkout-api) and [Retrieval API](https://support.payhere.lk/api-&-mobile-sdk/retrieval-api) pages, read on 14 December 2026 and **re-read on 18 December 2026** (both pages last updated 4 September 2026) before implementing part A. **Not yet verified against the live sandbox** (needs a public HTTPS address).
+
+**Implemented from the pages (part A)**
+- Checkout form: `POST` to `https://sandbox.payhere.lk/pay/checkout` (live `https://www.payhere.lk/pay/checkout`; without `www` PayHere answers PH-0022). Required fields: `merchant_id`, `return_url`, `cancel_url`, `notify_url`, `first_name`, `last_name`, `email`, `phone`, `address`, `city`, `country`, `order_id`, `items`, `currency`, `amount`, `hash`. Currencies: LKR and USD only, so PayHere is offered only when the shop currency is one of them and the merchant ID and secret are set.
+- `hash = UPPER(md5(merchant_id + order_id + amount + currency + UPPER(md5(merchant_secret))))`, amount with two decimals and no thousands separator. Built only on the server (`apps/payments/payhere.py`).
+- `md5sig = UPPER(md5(merchant_id + order_id + payhere_amount + payhere_currency + status_code + UPPER(md5(merchant_secret))))`, compared in constant time against the exact posted strings.
+- PayHere sends **no payment status** to `return_url`: the return page only shows what the database says.
+- `notify_url`, `return_url` and `cancel_url` are built from `SITE_URL` in `.env`.
+- Retrieval API: `POST /merchant/v1/oauth/token` (Basic `Base64(AppID:AppSecret)`, `grant_type=client_credentials`), then `GET /merchant/v1/payment/search?order_id=...` with the Bearer token. Implemented with the standard library (`apps/payments/retrieval.py`), 10-second timeout, at most one request per 0.6 seconds. Skipped when the App ID or Secret is empty; a failed lookup is recorded in `PaymentLookup` and never retried.
+
+**Earlier findings, still true**
 
 **Checkout and webhook**
 - The notification is an `application/x-www-form-urlencoded` POST.

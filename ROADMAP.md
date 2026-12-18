@@ -13,7 +13,7 @@ Decisions confirmed by the owner are stated without a mark. **†** marks a desi
 | 3 | Cart and Stock | `phase-3-cart-stock` | **Merged** to `main`, tagged `phase-3` |
 | 4 | Accounts and Orders | `phase-4-accounts-orders` | **Merged** to `main`, tagged `phase-4` |
 | 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | **Merged** to `main`, tagged `phase-5` |
-| 6 | PayHere, PDPA and Hardening | `phase-6-payments-privacy` | Not started |
+| 6 | PayHere, PDPA and Hardening | `phase-6a-payments` (part A), then parts B and C | Part A **in review** on `phase-6a-payments`; parts B (privacy) and C (security) not started |
 | 7 | Testing, Deployment and Documentation | `phase-7-release` | Not started |
 
 ## Client architecture
@@ -37,6 +37,9 @@ One shared codebase, configured per client. Each client has its own installation
 - Guest cart merge is Phase 3. Swagger UI is Phase 2. Password reset is in scope (Phase 4).
 - Guest-data retention days are configurable per shop.
 - An order keeps its own copy of the shipping address.
+- **Option B is final:** nothing is restored or refunded automatically (confirmed 18 December 2026).
+- **Cancelling a paid order** (confirmed 18 December 2026): the order keeps `payment_status` PAID, its stock is released, and its payment is flagged for Shop Manager review. Refunds are arranged by hand outside the app; the Shop Manager records the decision.
+- **Chargeback** (confirmed 18 December 2026): sets `payment_status` CHARGED_BACK, flags the case for review, and changes nothing else automatically.
 
 ## API delivery
 
@@ -58,8 +61,8 @@ One shared codebase, configured per client. Each client has its own installation
 | `catalog` | `Category`, `Product`, `ProductImage` | 1 |
 | `cart` | `Cart`, `CartItem` | 1 |
 | `orders` | `Address`, `Order`, `OrderItem`, `StockMovement` | 1 |
-| `orders` | `DeliveryZone` † | 6 |
-| `payments` | `Payment`, `PaymentNotification` † | 6 |
+| `orders` | `DeliveryZone` | 6 |
+| `payments` | `Payment`, `PaymentNotification`, `PaymentLookup` | 6 |
 | `privacy` | `ConsentRecord` | 6 |
 
 ## Definition of done (every phase)
@@ -214,6 +217,8 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 
 **Objective:** online payment in the sandbox, privacy rights, and a secured application.
 
+**Status:** delivered in three parts, one branch each. **Part A** (payments and delivery, the first three scope blocks below) is **in review** on `phase-6a-payments`: tests pass locally, the race tests run on PostgreSQL in CI. Not yet verified against the real PayHere sandbox (needs a public HTTPS address; see docs/ARCHITECTURE.md, "Testing webhooks locally"). **Part B** (privacy) and **part C** (security) are not started.
+
 **Scope: payments and delivery**
 - `Payment` model and PayHere sandbox checkout.
 - Server-side hash generation.
@@ -343,10 +348,10 @@ Separate project, started after Phase 7. It uses only the `/api/v1/` API.
 
 ## Open questions
 
-These do not block Phase 1.
+Questions 1 and 2 were confirmed by the owner on 18 December 2026 and are listed under "Confirmed decisions".
 
 | # | Question | Proposal † | Needed by |
 |---|---|---|---|
-| 1 | What happens to the money when a **paid** order is cancelled? | Flag it for Shop Manager review; refund by hand | Phase 6 |
-| 2 | How is a chargeback handled? | Flag it for review; change neither order nor stock automatically | Phase 6 |
+| 1 | What happens to the money when a **paid** order is cancelled? | **Confirmed 18 Dec 2026:** stays PAID, stock released, payment flagged for Shop Manager review; refund by hand, decision recorded | Phase 6 |
+| 2 | How is a chargeback handled? | **Confirmed 18 Dec 2026:** CHARGED_BACK and flagged; nothing else changes automatically | Phase 6 |
 | 3 | When is a COD order marked paid, and by whom? | Staff mark it paid on delivery | Phase 4 |

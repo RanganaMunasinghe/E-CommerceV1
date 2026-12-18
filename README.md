@@ -2,7 +2,7 @@
 
 A reusable e-commerce website for Sri Lankan shops, built with Django. One codebase is configured for each client shop; it is never copied per client.
 
-> **Project status:** the roadmap is approved (14 December 2026). Phases 1 (foundation), 2 (catalog), 3 (cart and stock reservation), 4 (accounts and orders) and 5 (admin dashboard and API keys) are merged to `main` and tagged `phase-1`, `phase-2`, `phase-3`, `phase-4` and `phase-5`. The commands below work on `main`.
+> **Project status:** the roadmap is approved (14 December 2026). Phases 1 (foundation), 2 (catalog), 3 (cart and stock reservation), 4 (accounts and orders) and 5 (admin dashboard and API keys) are merged to `main` and tagged `phase-1`, `phase-2`, `phase-3`, `phase-4` and `phase-5`. Phase 6 part A (PayHere payments and delivery fees) is in review on `phase-6a-payments`; parts B (privacy) and C (security) are not started. The commands below work on `main`.
 
 ## Planned features
 
@@ -54,7 +54,7 @@ A single Django project split into apps: `core`, `catalog`, `cart`, `orders`, `a
 │   ├── catalog/               Categories, products, stock service, seed_demo
 │   ├── cart/                  Carts and cart items
 │   ├── orders/                Addresses, orders, stock movements
-│   ├── payments/              (Phase 6)
+│   ├── payments/              PayHere checkout, webhook, expiry, payment review (Phase 6)
 │   └── privacy/               (Phase 6)
 ├── templates/                 Base template and pages
 ├── static/                    CSS and JavaScript
@@ -128,7 +128,19 @@ In development, emails are printed in the terminal, so no mail server is needed.
 
 #### PayHere *(from Phase 6)*
 
-Sandbox webhooks need a public HTTPS address. Live payment lookup needs your server's IP address whitelisted by PayHere, which affects the choice of host. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+PayHere appears at checkout only once `PAYHERE_MERCHANT_ID` and `PAYHERE_MERCHANT_SECRET` are set and the shop currency is LKR or USD. Keep `PAYHERE_SANDBOX=True` until the shop is approved for real payments. An unpaid PayHere order holds its stock for 30 minutes; run the expiry command to cancel overdue orders and release their stock (every minute in production; nothing schedules it yet):
+
+```powershell
+python manage.py expire_unpaid_orders
+```
+
+If `PAYHERE_APP_ID` or `PAYHERE_APP_SECRET` is empty, the Retrieval API lookup after expiry is skipped.
+
+PayHere cannot reach `127.0.0.1`, so a real sandbox payment needs a public HTTPS address (a tunnel or a staging host): set `SITE_URL` to it (the notify, return and cancel URLs are built from it), add its host to `DJANGO_ALLOWED_HOSTS`, and register that domain for your sandbox merchant. Live payment lookup needs your server's IP address whitelisted by PayHere, which affects the choice of host. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+#### Delivery fees *(from Phase 6)*
+
+Each of the 25 districts has a delivery fee, created with example values. Change fees, or switch off delivery to a district, in Django admin under *Delivery zones*. Set *Free delivery threshold* in *Site settings* to give free delivery from that subtotal; leave it empty for none.
 
 ### 5. Set up the database *(from Phase 1)*
 
