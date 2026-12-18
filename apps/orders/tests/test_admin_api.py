@@ -167,7 +167,7 @@ def test_daily_sales_report_requires_reports_read_scope(order):
     assert response.status_code == 200
     body = response.json()
     assert body["order_count"] == 1
-    assert body["revenue"] == "200.00"
+    assert body["revenue"] == "650.00"  # 200.00 of goods plus Kandy's 450.00 delivery
 
 
 @pytest.mark.django_db

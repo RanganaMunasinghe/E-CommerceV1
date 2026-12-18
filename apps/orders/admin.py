@@ -1,7 +1,21 @@
 from django.contrib import admin
 
 from apps.core.admin import ReadOnlyAdmin
-from apps.orders.models import Address, Order, OrderItem, StockMovement
+from apps.orders.models import Address, DeliveryZone, Order, OrderItem, StockMovement
+
+
+@admin.register(DeliveryZone)
+class DeliveryZoneAdmin(admin.ModelAdmin):
+    # Fees and on/off only: all 25 districts exist from the start and are never deleted.
+    list_display = ("district", "fee", "is_active")
+    list_editable = ("fee", "is_active")
+    readonly_fields = ("district",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Address)

@@ -3,7 +3,7 @@
 <body style="font-family: sans-serif; color: #1a1a1a;">
   <p>Thank you for your order, {{ order.shipping_full_name }}.</p>
   <p><strong>Order number:</strong> {{ order.order_number }}<br>
-  <strong>Payment method:</strong> {{ order.get_payment_method_display }}</p>
+  <strong>Payment method:</strong> {{ order.get_payment_method_display }}{% if order.payment_status == "PAID" %} (paid){% endif %}</p>
 
   <table style="border-collapse: collapse; width: 100%;">
     <thead>
@@ -26,7 +26,7 @@
 
   <p>
     Subtotal: {{ order.subtotal|money:order.currency }}<br>
-    Delivery: {{ order.delivery_fee|money:order.currency }}<br>
+    Delivery ({{ order.shipping_district }}): {{ order.delivery_fee|money:order.currency }}<br>
     <strong>Total: {{ order.total|money:order.currency }}</strong>
   </p>
 
