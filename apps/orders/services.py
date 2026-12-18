@@ -15,6 +15,7 @@ reserved, nothing is written at all: the whole transaction rolls back and no
 order is created.
 """
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
@@ -25,10 +26,15 @@ from apps.catalog import stock
 from apps.catalog.models import Product
 from apps.core.models import SiteSettings
 from apps.orders.constants import DISTRICT_TO_PROVINCE
+from apps.orders.delivery import delivery_fee
 from apps.orders.emails import send_order_confirmation
 from apps.orders.models import Address, Order, OrderItem
+from apps.orders.signals import order_cancelling
 
 ORDER_NUMBER_ATTEMPTS = 10
+
+#: An unpaid PayHere order holds its stock for exactly this long from placement, never refreshed.
+PAYHERE_HOLD = timedelta(minutes=30)
 
 
 class EmptyCart(Exception):
@@ -93,9 +99,14 @@ def _create_order(now, **fields):
 
 def place_order(cart, *, address, payment_method=Order.PaymentMethod.COD, user=None, guest_email="", now=None):
     """Check out a cart into an Order. `address` is a dict with the shipping
-    fields (full_name, phone, line1, line2, city, district). COD is the only
-    payment method this phase offers; PayHere arrives in Phase 6."""
+    fields (full_name, phone, line1, line2, city, district).
+
+    COD: stock COMMITTED at once, no payment deadline, confirmation emailed now.
+    PayHere: stock HELD until payment_due_at (placed_at + 30 minutes, never
+    refreshed); the confirmation email is sent only once payment is confirmed.
+    """
     now = now or timezone.now()
+    is_payhere = payment_method == Order.PaymentMethod.PAYHERE
     with transaction.atomic():
         cart, items_by_product = cart_services.lock_cart_and_items(cart)
         if not items_by_product:
@@ -134,6 +145,8 @@ def place_order(cart, *, address, payment_method=Order.PaymentMethod.COD, user=N
 
         subtotal = sum((product.price * quantity for _, product, quantity in order_lines), start=Decimal("0"))
         district = address["district"]
+        # Raises DeliveryUnavailable, which rolls back everything above.
+        fee = delivery_fee(district, subtotal)
 
         order = _create_order(
             now,
@@ -141,12 +154,13 @@ def place_order(cart, *, address, payment_method=Order.PaymentMethod.COD, user=N
             guest_email=guest_email or "",
             payment_method=payment_method,
             payment_status=Order.PaymentStatus.UNPAID,
-            stock_status=Order.StockStatus.COMMITTED,
+            stock_status=Order.StockStatus.HELD if is_payhere else Order.StockStatus.COMMITTED,
             placed_at=now,
+            payment_due_at=now + PAYHERE_HOLD if is_payhere else None,
             currency=SiteSettings.load().currency,
             subtotal=subtotal,
-            delivery_fee=Decimal("0"),
-            total=subtotal,
+            delivery_fee=fee,
+            total=subtotal + fee,
             shipping_full_name=address["full_name"],
             shipping_phone=address["phone"],
             shipping_line1=address["line1"],
@@ -164,7 +178,8 @@ def place_order(cart, *, address, payment_method=Order.PaymentMethod.COD, user=N
             item.save(update_fields=["hold_status"])
 
         cart.items.all().delete()
-        transaction.on_commit(lambda: send_order_confirmation(order))
+        if not is_payhere:
+            transaction.on_commit(lambda: send_order_confirmation(order))
 
     return order
 
@@ -193,20 +208,36 @@ def cancel_order(order, *, by=Order.CancelReason.CUSTOMER):
         order = Order.objects.select_for_update().get(pk=order.pk)
         if order.status not in allowed_statuses:
             raise CannotCancel(order.status)
+        cancel_locked_order(order, reason=by)
+    return order
 
+
+def cancel_locked_order(order, *, reason):
+    """Cancel an order the caller has already locked (select_for_update) and
+    re-checked, inside the caller's transaction. Shared by cancel_order and
+    the payments app's expiry, so stock is released by one code path only.
+
+    The payment status is never changed here: a PAID order stays PAID after
+    cancelling (refunds are arranged by hand; see ROADMAP.md, confirmed
+    decision 1). The order_cancelling signal lets payments flag that case.
+    """
+    order_cancelling.send(sender=Order, order=order, reason=reason)
+
+    if order.stock_status != Order.StockStatus.RELEASED:
         items = list(order.items.order_by("product_id"))
         product_ids = sorted({item.product_id for item in items})
         products = {
             product.id: product
             for product in Product.objects.select_for_update().filter(id__in=product_ids).order_by("id")
         }
+        note = "payment_expired" if reason == Order.CancelReason.PAYMENT_EXPIRED else "order_cancelled"
         for item in items:
-            stock.release(products[item.product_id], item.quantity, note="order_cancelled")
+            stock.release(products[item.product_id], item.quantity, note=note)
 
-        order.status = Order.Status.CANCELLED
-        order.cancel_reason = by
-        order.stock_status = Order.StockStatus.RELEASED
-        order.save(update_fields=["status", "cancel_reason", "stock_status", "updated_at"])
+    order.status = Order.Status.CANCELLED
+    order.cancel_reason = reason
+    order.stock_status = Order.StockStatus.RELEASED
+    order.save(update_fields=["status", "cancel_reason", "stock_status", "updated_at"])
     return order
 
 
@@ -215,11 +246,18 @@ def advance_order_status(order, new_status):
 
     Locks the order row and re-checks its status under the lock, so two
     staff changing the same order at once cannot both succeed (see
-    docs/ARCHITECTURE.md, "Lock order").
+    docs/ARCHITECTURE.md, "Lock order"). A PayHere order may only start
+    PROCESSING once it is PAID.
     """
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order.pk)
         if STAFF_STATUS_TRANSITIONS.get(order.status) != new_status:
+            raise InvalidTransition(order.status, new_status)
+        if (
+            new_status == Order.Status.PROCESSING
+            and order.payment_method == Order.PaymentMethod.PAYHERE
+            and order.payment_status != Order.PaymentStatus.PAID
+        ):
             raise InvalidTransition(order.status, new_status)
         order.status = new_status
         order.save(update_fields=["status", "updated_at"])

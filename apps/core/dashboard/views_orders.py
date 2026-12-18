@@ -35,7 +35,7 @@ def order_list(request):
 
 @staff_group_required
 def order_detail(request, order_number):
-    order = get_object_or_404(Order.objects.prefetch_related("items"), order_number=order_number)
+    order = get_object_or_404(Order.objects.prefetch_related("items", "payments"), order_number=order_number)
     return render_manage(
         request,
         "manage/orders/detail.html",
@@ -45,6 +45,11 @@ def order_detail(request, order_number):
 
 def _available_next_statuses(order):
     next_status = services.STAFF_STATUS_TRANSITIONS.get(order.status)
+    unpaid_payhere = (
+        order.payment_method == Order.PaymentMethod.PAYHERE and order.payment_status != Order.PaymentStatus.PAID
+    )
+    if next_status == Order.Status.PROCESSING and unpaid_payhere:
+        next_status = None
     options = {next_status} if next_status else set()
     if order.status in services.STAFF_CANCELLABLE_STATUSES:
         options.add(Order.Status.CANCELLED)

@@ -55,7 +55,9 @@ def test_guest_checkout_creates_an_order_and_empties_the_cart(cart, product):
     assert order.payment_method == Order.PaymentMethod.COD
     assert order.stock_status == Order.StockStatus.COMMITTED
     assert order.subtotal == Decimal("200.00")
-    assert order.total == Decimal("200.00")
+    assert order.delivery_fee == Decimal("450.00")  # Kandy's seeded fee
+    assert order.total == Decimal("650.00")
+    assert order.payment_due_at is None
     assert order.shipping_district == "Kandy"
     assert order.shipping_province == "Central"
     assert OrderItem.objects.filter(order=order).count() == 1

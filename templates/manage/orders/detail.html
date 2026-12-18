@@ -27,7 +27,26 @@
       {% endfor %}
     </tbody>
   </table>
-  <p class="cart-subtotal">Total: {{ order.currency }} {{ order.total }}</p>
+  <p class="cart-subtotal">
+    Subtotal: {{ order.currency }} {{ order.subtotal }} &middot;
+    Delivery: {{ order.currency }} {{ order.delivery_fee }} &middot;
+    Total: {{ order.currency }} {{ order.total }}
+  </p>
+  {% if order.payment_due_at %}
+    <p class="meta">PayHere payment due by {{ order.payment_due_at|date:"d M Y H:i:s" }}{% if order.cancel_reason %} &middot; Cancelled: {{ order.get_cancel_reason_display }}{% endif %}</p>
+  {% endif %}
+  {% if order.payments.all %}
+    <h2>Payments</h2>
+    <ul>
+      {% for payment in order.payments.all %}
+        <li>
+          <a href="{% url 'dashboard_payment_detail' payment.pk %}">{{ payment.payment_id }}</a>:
+          {{ payment.get_status_display }}, {{ payment.currency }} {{ payment.amount }}
+          {% if payment.review_status != "NOT_REQUIRED" %}({{ payment.get_review_status_display }}: {{ payment.get_review_reason_display }}){% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
 
   {% if next_statuses %}
     <h2>Change status</h2>

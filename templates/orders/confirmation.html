@@ -1,10 +1,23 @@
 {% extends "base.html" %}
 {% load money %}
-{% block title %}Order {{ order.order_number }} confirmed · {{ site.site_name }}{% endblock %}
+{% block title %}Order {{ order.order_number }} · {{ site.site_name }}{% endblock %}
 {% block content %}
-  <h1>Thank you for your order</h1>
+  {% if order.payment_method == "PAYHERE" and order.payment_status == "UNPAID" %}
+    {% if order.status == "CANCELLED" %}
+      <h1>Order cancelled</h1>
+      <p>This order was cancelled{% if order.cancel_reason == "PAYMENT_EXPIRED" %} because payment was not confirmed in time{% endif %}. Its items have been released.</p>
+    {% else %}
+      <h1>Your order is waiting for payment</h1>
+      <p>Your items are held until <strong>{{ order.payment_due_at|date:"H:i" }}</strong>. The order is confirmed only when PayHere tells us the payment succeeded.</p>
+      {% if can_pay %}
+        <p><a class="button" href="{% url 'payhere_pay' order.order_number %}">Pay now with PayHere</a></p>
+      {% endif %}
+    {% endif %}
+  {% else %}
+    <h1>Thank you for your order</h1>
+  {% endif %}
   <p>Order number: <strong>{{ order.order_number }}</strong></p>
-  <p>Payment method: {{ order.get_payment_method_display }}</p>
+  <p>Payment: {{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})</p>
 
   <table class="cart-table">
     <thead><tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Line total</th></tr></thead>
@@ -19,7 +32,11 @@
       {% endfor %}
     </tbody>
   </table>
-  <p class="cart-subtotal">Total: {{ order.total|money:order.currency }}</p>
+  <p class="cart-subtotal">
+    Subtotal: {{ order.subtotal|money:order.currency }}<br>
+    Delivery: {{ order.delivery_fee|money:order.currency }}<br>
+    <strong>Total: {{ order.total|money:order.currency }}</strong>
+  </p>
 
   <h2>Shipping to</h2>
   <p>
@@ -29,6 +46,8 @@
     {{ order.shipping_phone }}
   </p>
 
-  <p>We have emailed a confirmation to you.</p>
+  {% if order.payment_method == "COD" or order.payment_status == "PAID" %}
+    <p>We have emailed a confirmation to you.</p>
+  {% endif %}
   <p><a href="{% url 'product_list' %}">Continue shopping</a></p>
 {% endblock %}

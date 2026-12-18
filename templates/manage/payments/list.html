@@ -1,0 +1,45 @@
+{% extends "manage/base_manage.html" %}
+{% load money %}
+{% block title %}Payment review · {{ site.site_name }}{% endblock %}
+{% block manage_content %}
+  <h1>Payment review</h1>
+  <p class="meta">Nothing here is restored or refunded automatically. Refunds are arranged by hand, outside this site.</p>
+  <form class="filters" method="get">
+    <label>Review status
+      <select name="review_status">
+        <option value="" {% if not review_status %}selected{% endif %}>Any</option>
+        {% for value, label in review_statuses %}
+          <option value="{{ value }}" {% if review_status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Apply</button>
+  </form>
+
+  <table class="cart-table">
+    <thead><tr><th>Payment</th><th>Order</th><th>Status</th><th>Amount</th><th>Reason</th><th>Review</th><th>Received</th></tr></thead>
+    <tbody>
+      {% for payment in page_obj %}
+        <tr>
+          <td><a href="{% url 'dashboard_payment_detail' payment.pk %}">{{ payment.payment_id }}</a></td>
+          <td><a href="{% url 'dashboard_order_detail' payment.order.order_number %}">{{ payment.order.order_number }}</a></td>
+          <td>{{ payment.get_status_display }}</td>
+          <td>{{ payment.amount|money:payment.currency }}</td>
+          <td>{{ payment.get_review_reason_display }}</td>
+          <td>{{ payment.get_review_status_display }}</td>
+          <td>{{ payment.created_at|date:"d M Y H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty">No payments match.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="pagination" aria-label="Pages">
+      {% if page_obj.has_previous %}<a href="?review_status={{ review_status }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?review_status={{ review_status }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

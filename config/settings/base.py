@@ -124,6 +124,15 @@ CURRENCY = env("CURRENCY", default="LKR")
 # How long a cart reservation holds stock before it may be released. Refreshed by cart activity.
 CART_RESERVATION_MINUTES = env.int("CART_RESERVATION_MINUTES", default=15)
 
+# PayHere (see docs/ARCHITECTURE.md, "PayHere"). Values come from .env only.
+# PayHere stays hidden at checkout until the merchant ID and secret are set.
+PAYHERE_SANDBOX = env.bool("PAYHERE_SANDBOX", default=True)
+PAYHERE_MERCHANT_ID = env("PAYHERE_MERCHANT_ID", default="")
+PAYHERE_MERCHANT_SECRET = env("PAYHERE_MERCHANT_SECRET", default="")
+# Retrieval API (payment lookup at expiry). Empty means the lookup is skipped.
+PAYHERE_APP_ID = env("PAYHERE_APP_ID", default="")
+PAYHERE_APP_SECRET = env("PAYHERE_APP_SECRET", default="")
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",

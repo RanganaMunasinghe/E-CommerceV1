@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Pay for order {{ order.order_number }} · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Pay for order {{ order.order_number }}</h1>
+  <p>Total to pay: <strong>{{ order.total|money:order.currency }}</strong>
+    (items {{ order.subtotal|money:order.currency }}, delivery {{ order.delivery_fee|money:order.currency }}).</p>
+  <p class="meta">
+    Your items are held until {{ order.payment_due_at|date:"H:i" }} ({{ order.payment_due_at|date:"d M Y" }}).
+    If payment is not confirmed by then, the order is cancelled and the items are released.
+  </p>
+  {% if sandbox %}
+    <p class="meta"><strong>Test mode:</strong> this uses the PayHere sandbox. No real money is taken.</p>
+  {% endif %}
+
+  {# Every value, including the hash, was built on the server. The merchant secret never reaches this page. #}
+  <form method="post" action="{{ checkout_url }}">
+    {% for name, value in fields %}
+      <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {% endfor %}
+    <button type="submit" class="button">Continue to PayHere</button>
+  </form>
+
+  <p><a href="{% url 'order_confirmation' order.order_number %}">View your order</a></p>
+{% endblock %}
