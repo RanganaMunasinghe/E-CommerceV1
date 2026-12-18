@@ -4,7 +4,7 @@ Seven development phases, then MCP as a separate follow-up project. One phase pe
 
 **Roadmap status: APPROVED** by the project owner on 14 December 2026.
 
-Decisions confirmed by the owner are stated without a mark. **†** marks a design choice the owner has not separately confirmed. Design details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Decisions confirmed by the owner are stated without a mark. **â€ ** marks a design choice the owner has not separately confirmed. Design details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Phase | Name | Branch | Status |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Decisions confirmed by the owner are stated without a mark. **†** marks a desi
 | 3 | Cart and Stock | `phase-3-cart-stock` | **Merged** to `main`, tagged `phase-3` |
 | 4 | Accounts and Orders | `phase-4-accounts-orders` | **Merged** to `main`, tagged `phase-4` |
 | 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | **Merged** to `main`, tagged `phase-5` |
-| 6 | PayHere, PDPA and Hardening | `phase-6a-payments` (part A), then parts B and C | Part A **merged** to `main`, tagged `phase-6a`; part B (privacy) **built** on `phase-6b-privacy`, awaiting merge; part C (security) not started |
+| 6 | PayHere, PDPA and Hardening | `phase-6a-payments` (part A), then parts B and C | Part A **merged** to `main`, tagged `phase-6a`; part B (privacy) **merged** to `main`, tagged `phase-6b`; part C (security) not started |
 | 7 | Testing, Deployment and Documentation | `phase-7-release` | Not started |
 
 ## Client architecture
@@ -94,9 +94,9 @@ One shared codebase, configured per client. Each client has its own installation
 - PostgreSQL configuration and the `psycopg` driver.
 - GitHub Actions CI running on PostgreSQL.
 - README skeleton and initial documentation.
-- † django-environ reading `.env`; SQLite by default for local development.
-- † `Decimal` money helpers, `Asia/Colombo` timezone, base templates.
-- † In admin: no deletion of products or orders; stock (after creation), stock movements and audit entries are read-only.
+- â€  django-environ reading `.env`; SQLite by default for local development.
+- â€  `Decimal` money helpers, `Asia/Colombo` timezone, base templates.
+- â€  In admin: no deletion of products or orders; stock (after creation), stock movements and audit entries are read-only.
 
 **Not in this phase:** manual stock adjustment, and any public stock endpoint.
 
@@ -120,8 +120,8 @@ One shared codebase, configured per client. Each client has its own installation
 - Sorting and pagination.
 - Public read-only product API.
 - Swagger UI for the API at `/api/v1/docs/`.
-- † Branding from `SiteSettings` applied to the storefront.
-- † Image type and size limits.
+- â€  Branding from `SiteSettings` applied to the storefront.
+- â€  Image type and size limits.
 
 **Dependencies:** Phase 1.
 
@@ -143,12 +143,12 @@ One shared codebase, configured per client. Each client has its own installation
 - Cart activity refreshes the reservation expiry.
 - Stock is released when an item is removed or its expired reservation is cleaned up.
 - Explicit reservation state and expiry time on cart items; an expired hold cannot be refreshed.
-- † Viewing the cart or polling stock does not refresh a reservation.
+- â€  Viewing the cart or polling stock does not refresh a reservation.
 - Idempotent `release_expired_reservations` management command.
 - Live stock updates without page reload.
 - All stock changes go through the stock service.
 - Cart API, with CSRF protection for guests too.
-- † Live updates by vanilla JS `fetch` polling.
+- â€  Live updates by vanilla JS `fetch` polling.
 
 Expiry is logical at the timestamp; stock is physically released when the command next runs. Reading a product or loading a page never releases stock.
 
@@ -179,7 +179,7 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 - Order confirmation email; production email settings.
 - Customer order API.
 - Delivery fee is zero until Phase 6.
-- † Customer order API is for signed-in customers only; console email in development.
+- â€  Customer order API is for signed-in customers only; console email in development.
 
 **Dependencies:** Phase 3.
 
@@ -201,7 +201,7 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 - Manual stock adjustments through the stock service.
 - Customer management.
 - Staff groups **Shop Manager** and **Staff** only. Shop Manager has full access. Staff manage orders and stock and view flagged payments. The architecture document has the full matrix.
-- `ApiKey` model in `accounts`: scoped, † hashed and revocable.
+- `ApiKey` model in `accounts`: scoped, â€  hashed and revocable.
 - Audit logging of every write made with an API key.
 - Admin API, authenticated by API key only.
 - No delete endpoints for products or orders; deactivate or cancel.
@@ -217,30 +217,30 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 
 **Objective:** online payment in the sandbox, privacy rights, and a secured application.
 
-**Status:** delivered in three parts, one branch each. **Part A** (payments and delivery, the first three scope blocks below) is **merged** to `main` and tagged `phase-6a`; CI green on PostgreSQL. Not yet verified against the real PayHere sandbox (needs a public HTTPS address; see docs/ARCHITECTURE.md, "Testing webhooks locally"). **Part B** (privacy, the privacy scope block below) is **built** on `phase-6b-privacy` and awaits review and merge; it also fixes the staff-groups migration so both groups get their Django permissions on a fresh database. **Part C** (security) is not started.
+**Status:** delivered in three parts, one branch each. **Part A** (payments and delivery, the first three scope blocks below) is **merged** to `main` and tagged `phase-6a`; CI green on PostgreSQL. Not yet verified against the real PayHere sandbox (needs a public HTTPS address; see docs/ARCHITECTURE.md, "Testing webhooks locally"). **Part B** (privacy, the privacy scope block below) is **merged** to `main` and tagged `phase-6b`; CI green on PostgreSQL; it also fixes the staff-groups migration so both groups get their Django permissions on a fresh database. **Part C** (security) is not started.
 
 **Scope: payments and delivery**
 - `Payment` model and PayHere sandbox checkout.
 - Server-side hash generation.
 - Verified, idempotent webhook: signature, `status_code` `2`, merchant, order, amount, currency, duplicate check and order state.
 - Server receipt time (`received_at`) saved durably before processing, and used to judge the deadline.
-- Return and cancel pages; the return page is not proof of payment †.
+- Return and cancel pages; the return page is not proof of payment â€ .
 - `DeliveryZone` model covering all **25 Sri Lankan districts**.
 - Delivery fee by district, and a free-delivery threshold.
 
 **Scope: unpaid order hold and expiry**
 - Stock held for exactly **30 minutes** from order placement, not refreshed.
-- Expiry cancels the order and releases stock exactly once, using an idempotent `expire_unpaid_orders` command †.
+- Expiry cancels the order and releases stock exactly once, using an idempotent `expire_unpaid_orders` command â€ .
 - Retrieval API lookup at expiry where possible; a failed lookup never delays the release.
 - The `date` field is not treated as proof of completion time.
 - Expiry never cancels an order while an in-time success notification is waiting to be processed.
-- † Expiry waits a 60-second safety margin after the deadline, with a web request timeout of at most 30 seconds.
+- â€  Expiry waits a 60-second safety margin after the deadline, with a web request timeout of at most 30 seconds.
 - Webhook and expiry are safe under concurrency.
 
 **Scope: payment review**
 - A review screen in the Phase 5 dashboard: flagged cases, order and payment details, review status.
 - Flagged: payments first discovered after the deadline, and additional successful payments for one order.
-- † Also flagged: a success for an order already cancelled by a customer or staff, wrong amount or currency, and chargebacks.
+- â€  Also flagged: a success for an order already cancelled by a customer or staff, wrong amount or currency, and chargebacks.
 - **Shop Manager only:** restore an expired order (after verifying payment, and only if every item can be reserved atomically) or decide that a refund should be arranged.
 - **Staff:** view only.
 - Every privileged decision is audit logged.
@@ -296,8 +296,8 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 **Scope: deployment**
 - Dockerfile, and Docker Compose with PostgreSQL.
 - Deployment guide for one **verified free hosting option**.
-- Production scheduling of `release_expired_reservations` and `expire_unpaid_orders`, **every minute** † or the shortest interval the host allows, with the resulting delay documented.
-- † Web server request timeout of at most 30 seconds, which the payment safety margin relies on.
+- Production scheduling of `release_expired_reservations` and `expire_unpaid_orders`, **every minute** â€  or the shortest interval the host allows, with the resulting delay documented.
+- â€  Web server request timeout of at most 30 seconds, which the payment safety margin relies on.
 - Live demo.
 - **v0.1.0** release.
 
@@ -350,7 +350,7 @@ Separate project, started after Phase 7. It uses only the `/api/v1/` API.
 
 Questions 1 and 2 were confirmed by the owner on 18 December 2026 and are listed under "Confirmed decisions".
 
-| # | Question | Proposal † | Needed by |
+| # | Question | Proposal â€  | Needed by |
 |---|---|---|---|
 | 1 | What happens to the money when a **paid** order is cancelled? | **Confirmed 18 Dec 2026:** stays PAID, stock released, payment flagged for Shop Manager review; refund by hand, decision recorded | Phase 6 |
 | 2 | How is a chargeback handled? | **Confirmed 18 Dec 2026:** CHARGED_BACK and flagged; nothing else changes automatically | Phase 6 |
