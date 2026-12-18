@@ -116,3 +116,10 @@ h2 { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
 /* Staff dashboard (/manage/) */
 .manage-nav { display: flex; flex-wrap: wrap; gap: 1rem; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
 .manage-nav a { color: var(--ink); text-decoration: none; font-weight: 600; }
+
+/* Privacy (Phase 6 part B) */
+.notice { padding: 0.75rem; border-left: 4px solid var(--brand); background: var(--soft); border-radius: 6px; }
+.consent-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 0.75rem 1rem;
+  background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08); }
+.consent-banner form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.button.secondary { background: var(--soft); color: inherit; }

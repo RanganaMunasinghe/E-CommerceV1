@@ -9,6 +9,7 @@ REGISTER_DATA = {
     "full_name": "Nimal Perera",
     "password1": "a-strong-pass-123",
     "password2": "a-strong-pass-123",
+    "accept_privacy": "on",
 }
 
 

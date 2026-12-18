@@ -39,7 +39,14 @@ class UserCreationForm(forms.ModelForm):
 
 class RegistrationForm(UserCreationForm):
     """Public sign-up form: same fields and password rules as the admin's
-    creation form, reused so the rules never drift apart."""
+    creation form, reused so the rules never drift apart. Adds the required
+    privacy consent, which the view records as a ConsentRecord."""
+
+    accept_privacy = forms.BooleanField(
+        required=True,
+        label="I have read and agree to the privacy policy and terms",
+        error_messages={"required": "Please agree to the privacy policy and terms to create an account."},
+    )
 
 
 class ProfileForm(forms.ModelForm):

@@ -21,6 +21,7 @@ CHECKOUT = {
     "city": "Galle",
     "district": "Galle",
     "payment_method": "PAYHERE",
+    "accept_privacy": "on",
 }
 
 

@@ -13,6 +13,8 @@
         {{ field.errors }}
       </p>
     {% endfor %}
+    <p class="meta">Read the <a href="{% url 'privacy_policy' %}" target="_blank">privacy policy</a> and
+      <a href="{% url 'terms' %}" target="_blank">terms</a>.</p>
     <button type="submit" class="button">Create account</button>
   </form>
   <p>Already have an account? <a href="{% url 'login' %}">Log in</a>.</p>

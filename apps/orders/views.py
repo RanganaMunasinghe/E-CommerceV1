@@ -14,6 +14,7 @@ from apps.cart import services as cart_services
 from apps.orders import delivery, services
 from apps.orders.forms import AddressForm, CheckoutForm, GuestOrderLookupForm
 from apps.orders.models import Address, Order
+from apps.privacy import consent
 
 CONFIRMATION_SESSION_KEY = "just_placed_order_numbers"
 
@@ -72,6 +73,15 @@ def checkout(request):
                             f"Only {item['available']} unit(s) of {item['product'].name} are available now.",
                         )
                 return redirect("cart_page")
+
+            # Recorded once the order exists; a failed checkout records nothing.
+            consent.record_consent(
+                purpose=consent.Purpose.PRIVACY_POLICY,
+                granted=True,
+                source=consent.Source.CHECKOUT,
+                user=request.user,
+                guest_email=order.guest_email,
+            )
 
             if request.user.is_authenticated and form.cleaned_data.get("save_address"):
                 services.save_address(request.user, form.address_data())
