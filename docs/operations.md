@@ -46,3 +46,22 @@ still overdue.
 ## expire_unpaid_orders
 
 Added in Phase 6, for unpaid PayHere orders. Documented here once it exists.
+
+## anonymise_guest_data
+
+Guest-data retention (Phase 6 part B). Anonymises guest orders that are
+DELIVERED or CANCELLED and older than `SiteSettings.guest_data_retention_days`
+(name, phone, street and city replaced, guest email replaced with
+`guest-order-<id>@anonymised.invalid`; items, totals and district kept), and
+clears the guest email and session key on consent records older than that.
+
+```bash
+python manage.py anonymise_guest_data --dry-run   # count only
+python manage.py anonymise_guest_data
+```
+
+- **Does nothing while the retention days value is empty** (the default).
+  Set it in Django admin, *Site settings*.
+- Idempotent: already anonymised orders are skipped.
+- Orders still pending, processing or shipped are never touched.
+- Once a day is enough. Nothing schedules it before Phase 7.

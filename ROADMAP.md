@@ -13,7 +13,7 @@ Decisions confirmed by the owner are stated without a mark. **†** marks a desi
 | 3 | Cart and Stock | `phase-3-cart-stock` | **Merged** to `main`, tagged `phase-3` |
 | 4 | Accounts and Orders | `phase-4-accounts-orders` | **Merged** to `main`, tagged `phase-4` |
 | 5 | Admin Dashboard and API Keys | `phase-5-dashboard-api` | **Merged** to `main`, tagged `phase-5` |
-| 6 | PayHere, PDPA and Hardening | `phase-6a-payments` (part A), then parts B and C | Part A **merged** to `main`, tagged `phase-6a`; parts B (privacy) and C (security) not started |
+| 6 | PayHere, PDPA and Hardening | `phase-6a-payments` (part A), then parts B and C | Part A **merged** to `main`, tagged `phase-6a`; part B (privacy) **built** on `phase-6b-privacy`, awaiting merge; part C (security) not started |
 | 7 | Testing, Deployment and Documentation | `phase-7-release` | Not started |
 
 ## Client architecture
@@ -217,7 +217,7 @@ Expiry is logical at the timestamp; stock is physically released when the comman
 
 **Objective:** online payment in the sandbox, privacy rights, and a secured application.
 
-**Status:** delivered in three parts, one branch each. **Part A** (payments and delivery, the first three scope blocks below) is **merged** to `main` and tagged `phase-6a`; CI green on PostgreSQL. Not yet verified against the real PayHere sandbox (needs a public HTTPS address; see docs/ARCHITECTURE.md, "Testing webhooks locally"). **Part B** (privacy) and **part C** (security) are not started.
+**Status:** delivered in three parts, one branch each. **Part A** (payments and delivery, the first three scope blocks below) is **merged** to `main` and tagged `phase-6a`; CI green on PostgreSQL. Not yet verified against the real PayHere sandbox (needs a public HTTPS address; see docs/ARCHITECTURE.md, "Testing webhooks locally"). **Part B** (privacy, the privacy scope block below) is **built** on `phase-6b-privacy` and awaits review and merge; it also fixes the staff-groups migration so both groups get their Django permissions on a fresh database. **Part C** (security) is not started.
 
 **Scope: payments and delivery**
 - `Payment` model and PayHere sandbox checkout.

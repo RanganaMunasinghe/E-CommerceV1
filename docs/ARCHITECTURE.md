@@ -70,7 +70,7 @@ cart.services                     → cart.models, catalog.stock
 orders.services                   → orders.models, cart.services, catalog.stock
 payments.services                 → payments.models, orders.services, core
 privacy.consent                   → privacy.models
-privacy.export, anonymisation     → privacy.models, orders, accounts
+privacy.export, anonymisation     → privacy.models, orders.models (anonymisation also core.audit)
 orders and accounts views         → privacy.consent
 core.dashboard                    → services, selectors and forms of the other apps
 ```
@@ -186,6 +186,7 @@ A hold **expires logically** at its timestamp. Its stock is **physically release
 |---|---|---|---|
 | `release_expired_reservations` | `cart` | Expired cart holds (15 minutes) | Phase 3 |
 | `expire_unpaid_orders` † | `payments` | Unpaid PayHere orders (30 minutes, after a short safety margin) | Phase 6 |
+| `anonymise_guest_data` † | `privacy` | Not stock: anonymises old guest data (see "Privacy (Phase 6 part B)"). Daily is enough | Phase 6 |
 
 - In development and tests the commands are run by hand or called directly; nothing schedules them before Phase 7.
 - In production, run both **every minute** †, or at the shortest interval the host offers, and document that delay.
@@ -530,6 +531,23 @@ Development prints email to the console †. Production sends through SMTP using
 - Secrets come only from `.env` or the server environment.
 - Customers can only access their own orders and data.
 - **Guest-data retention:** the period in days is `SiteSettings.guest_data_retention_days`, set per shop. The retention command does nothing until it is set.
+
+### Privacy (Phase 6 part B)
+
+| Module | Imports | Does |
+|---|---|---|
+| `privacy.consent` | `privacy.models` only | `POLICY_VERSION`, `record_consent()`, banner cookie checks. Used by the accounts and orders views |
+| `privacy.export` | `privacy.models`, `orders.models` | "Download my data" JSON |
+| `privacy.anonymisation` | `privacy.models`, `orders.models`, `core.audit` | "Delete my account" and guest-data retention |
+| `privacy.views` | the three above | Pages, banner, download, delete |
+
+A test checks the `privacy.consent` import rule.
+
+- **`ConsentRecord`:** subject (user, guest email or session key), purpose (`PRIVACY_POLICY`, `OPTIONAL_COOKIES`), granted, policy version, source (registration, checkout, banner) and time. Append-only. Registration and web checkout require the privacy checkbox and record it; checkout records it only after the order exists. The customer order API (signed-in only, already consented at registration) is unchanged †.
+- **Banner:** a plain form, no JavaScript. The answer is recorded and kept in a `privacy_consent` cookie (`<version>:1|0`, one year); a new `POLICY_VERSION` shows the banner again. The template sets **no optional cookies**; future analytics must check `has_optional_cookie_consent()`.
+- **Export:** only rows linked to the signed-in account: profile, addresses, orders with items and payments (staff review notes left out), consent records. Money as strings. Guest orders with the same email are excluded †, since an email alone does not prove identity. Read through reverse relations, so `privacy` imports nothing from `payments`.
+- **Delete my account:** confirmed by password. Refused for staff accounts and while any order is PENDING, PROCESSING or SHIPPED † (that order still needs the address). Otherwise, in one transaction: order shipping name, phone, street and city replaced (district, items, prices and totals kept), saved addresses deleted, consent records keep only purpose/decision/version/time, and the user row is kept (orders still point at it) with email `deleted-user-<id>@anonymised.invalid`, no name, an unusable password and `is_active` off. Audit logged as `customer #<id>`, never by email. The cart is left; its holds expire normally †.
+- **Retention:** `anonymise_guest_data` anonymises guest orders that are DELIVERED or CANCELLED and older than the retention days the same way, with guest email `guest-order-<id>@anonymised.invalid` (an order must keep a user or a guest email), and clears guest emails and session keys on old consent records. Idempotent.
 
 ## Future MCP integration
 
