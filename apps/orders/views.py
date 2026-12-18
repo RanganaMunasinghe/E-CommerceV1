@@ -7,10 +7,11 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.cart import services as cart_services
-from apps.orders import services
+from apps.orders import delivery, services
 from apps.orders.forms import AddressForm, CheckoutForm, GuestOrderLookupForm
 from apps.orders.models import Address, Order
 
@@ -51,12 +52,16 @@ def checkout(request):
                 order = services.place_order(
                     cart,
                     address=form.address_data(),
+                    payment_method=form.cleaned_data["payment_method"],
                     user=request.user if request.user.is_authenticated else None,
                     guest_email=form.cleaned_data.get("email", ""),
                 )
             except services.EmptyCart:
                 messages.info(request, "Your cart is empty.")
                 return redirect("cart_page")
+            except delivery.DeliveryUnavailable as exc:
+                form.add_error("district", f"Sorry, we do not deliver to {exc.district} at the moment.")
+                return _render_checkout(request, form, items, subtotal, saved_addresses)
             except services.ItemsUnavailable as exc:
                 for item in exc.unavailable:
                     if item["available"] <= 0:
@@ -74,32 +79,63 @@ def checkout(request):
             placed = request.session.setdefault(CONFIRMATION_SESSION_KEY, [])
             placed.append(order.order_number)
             request.session.modified = True
+            if order.payment_method == Order.PaymentMethod.PAYHERE:
+                # The URL name belongs to the payments app; reversing by name keeps orders free of imports from it.
+                return redirect("payhere_pay", order_number=order.order_number)
             return redirect("order_confirmation", order_number=order.order_number)
     else:
         form = CheckoutForm(user=request.user, initial=initial)
 
+    return _render_checkout(request, form, items, subtotal, saved_addresses)
+
+
+def _render_checkout(request, form, items, subtotal, saved_addresses):
+    threshold = delivery.free_delivery_threshold()
     return render(
         request,
         "orders/checkout.html",
-        {"form": form, "items": items, "subtotal": subtotal, "saved_addresses": saved_addresses},
+        {
+            "form": form,
+            "items": items,
+            "subtotal": subtotal,
+            "subtotal_text": f"{subtotal:.2f}",  # Decimal formatting, never float
+            "saved_addresses": saved_addresses,
+            "delivery_fees": delivery.fee_table(),
+            "free_delivery_threshold": threshold,
+            "delivery_free": threshold is not None and subtotal >= threshold,
+        },
     )
 
 
-def order_confirmation(request, order_number):
-    """Shown right after checkout, and on any later refresh from the same
-    session. The order number stays in the session (it is never removed
-    here), so only the session that placed it, or its logged-in owner, can
-    open this page; anyone else gets a 404. Guests without that session use
-    the separate order-number-plus-email lookup page instead."""
+def order_for_placing_session(request, order_number):
+    """The order, if this request is its logged-in owner or the session that
+    placed it; otherwise 404. The order number stays in the session (it is
+    never removed), so a refresh keeps working. Guests without that session
+    use the separate order-number-plus-email lookup page instead. Also used
+    by the PayHere pay, return and cancel pages."""
     placed = request.session.get(CONFIRMATION_SESSION_KEY, [])
     order = get_object_or_404(Order.objects.prefetch_related("items"), order_number=order_number)
-
     owns_it = request.user.is_authenticated and order.user_id == request.user.id
-    placed_by_this_session = order_number in placed
-    if not owns_it and not placed_by_this_session:
+    if not owns_it and order_number not in placed:
         raise Http404("No Order matches the given query.")
+    return order
 
-    return render(request, "orders/confirmation.html", {"order": order})
+
+def order_confirmation(request, order_number):
+    """Shown right after checkout, and on any later refresh from the same session."""
+    order = order_for_placing_session(request, order_number)
+    return render(request, "orders/confirmation.html", {"order": order, "can_pay": _can_pay_now(order)})
+
+
+def _can_pay_now(order):
+    return (
+        order.payment_method == Order.PaymentMethod.PAYHERE
+        and order.status == Order.Status.PENDING
+        and order.payment_status == Order.PaymentStatus.UNPAID
+        and order.stock_status == Order.StockStatus.HELD
+        and order.payment_due_at is not None
+        and timezone.now() < order.payment_due_at
+    )
 
 
 @login_required

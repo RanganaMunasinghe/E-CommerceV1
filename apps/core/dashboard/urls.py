@@ -5,6 +5,7 @@ from apps.core.dashboard import (
     views_customers,
     views_home,
     views_orders,
+    views_payments,
     views_products,
 )
 
@@ -32,6 +33,10 @@ urlpatterns = [
     path(
         "orders/<str:order_number>/status/", views_orders.order_update_status, name="dashboard_order_update_status"
     ),
+    path("payments/", views_payments.payment_list, name="dashboard_payment_list"),
+    path("payments/<int:pk>/", views_payments.payment_detail, name="dashboard_payment_detail"),
+    path("payments/<int:pk>/decide/", views_payments.payment_decide, name="dashboard_payment_decide"),
+    path("payments/<int:pk>/restore/", views_payments.payment_restore, name="dashboard_payment_restore"),
     path("customers/", views_customers.customer_list, name="dashboard_customer_list"),
     path("api-keys/", views_apikeys.apikey_list, name="dashboard_apikey_list"),
     path("api-keys/add/", views_apikeys.apikey_create, name="dashboard_apikey_create"),

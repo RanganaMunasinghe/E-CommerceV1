@@ -14,7 +14,12 @@ from apps.orders.models import Order
 
 def daily_sales_summary(day=None):
     day = day or timezone.localdate()
-    counted = Order.objects.filter(placed_at__date=day).exclude(status=Order.Status.CANCELLED)
+    # Unpaid PayHere orders are only awaiting payment, so they are not sales yet.
+    counted = (
+        Order.objects.filter(placed_at__date=day)
+        .exclude(status=Order.Status.CANCELLED)
+        .exclude(payment_method=Order.PaymentMethod.PAYHERE, payment_status=Order.PaymentStatus.UNPAID)
+    )
     totals = counted.aggregate(order_count=Count("id"), revenue=Sum("total"))
     return {
         "date": day,

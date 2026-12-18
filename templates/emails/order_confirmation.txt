@@ -1,13 +1,13 @@
 {% load money %}Thank you for your order, {{ order.shipping_full_name }}.
 
 Order number: {{ order.order_number }}
-Payment method: {{ order.get_payment_method_display }}
+Payment method: {{ order.get_payment_method_display }}{% if order.payment_status == "PAID" %} (paid){% endif %}
 
 Items:
 {% for item in items %}  {{ item.quantity }} x {{ item.product_name }} - {{ item.unit_price|money:order.currency }} each
 {% endfor %}
 Subtotal: {{ order.subtotal|money:order.currency }}
-Delivery: {{ order.delivery_fee|money:order.currency }}
+Delivery ({{ order.shipping_district }}): {{ order.delivery_fee|money:order.currency }}
 Total: {{ order.total|money:order.currency }}
 
 Shipping to:

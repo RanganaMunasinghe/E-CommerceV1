@@ -5,6 +5,7 @@
       <a href="{% url 'dashboard_home' %}">Dashboard</a>
       <a href="{% url 'dashboard_order_list' %}">Orders</a>
       <a href="{% url 'dashboard_product_list' %}">Products &amp; stock</a>
+      <a href="{% url 'dashboard_payment_list' %}">Payment review</a>
       {% if is_shop_manager %}
         <a href="{% url 'dashboard_category_list' %}">Categories</a>
         <a href="{% url 'dashboard_customer_list' %}">Customers</a>

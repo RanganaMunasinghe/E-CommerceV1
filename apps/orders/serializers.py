@@ -2,9 +2,11 @@
 
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.urls import reverse
 from rest_framework import serializers
 
 from apps.orders.constants import DISTRICT_CHOICES
+from apps.orders.forms import payment_method_choices
 from apps.orders.models import Order, OrderItem
 
 TWO_PLACES = Decimal("0.01")
@@ -34,16 +36,27 @@ class OrderSerializer(serializers.ModelSerializer):
     subtotal = serializers.SerializerMethodField()
     delivery_fee = serializers.SerializerMethodField()
     total = serializers.SerializerMethodField()
+    payment_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = [
             "order_number", "status", "payment_method", "payment_status", "currency",
-            "subtotal", "delivery_fee", "total", "placed_at",
+            "subtotal", "delivery_fee", "total", "placed_at", "payment_due_at", "payment_url",
             "shipping_full_name", "shipping_phone", "shipping_line1", "shipping_line2",
             "shipping_city", "shipping_district", "shipping_province",
             "items",
         ]
+
+    def get_payment_url(self, order) -> str | None:
+        """Path of the PayHere pay page while a PayHere order still awaits payment, else null."""
+        awaiting = (
+            order.payment_method == Order.PaymentMethod.PAYHERE
+            and order.status == Order.Status.PENDING
+            and order.payment_status == Order.PaymentStatus.UNPAID
+            and order.stock_status == Order.StockStatus.HELD
+        )
+        return reverse("payhere_pay", args=[order.order_number]) if awaiting else None
 
     def get_subtotal(self, order):
         return _money_string(order.subtotal)
@@ -70,7 +83,7 @@ class AdminOrderSerializer(serializers.ModelSerializer):
         fields = [
             "order_number", "customer_email", "status", "payment_method", "payment_status",
             "stock_status", "cancel_reason", "currency", "subtotal", "delivery_fee", "total",
-            "placed_at", "items",
+            "placed_at", "payment_due_at", "items",
         ]
 
     def get_subtotal(self, order):
@@ -100,7 +113,11 @@ class CheckoutSerializer(serializers.Serializer):
     line2 = serializers.CharField(max_length=200, required=False, allow_blank=True)
     city = serializers.CharField(max_length=100)
     district = serializers.ChoiceField(choices=DISTRICT_CHOICES)
-    payment_method = serializers.ChoiceField(choices=[Order.PaymentMethod.COD], default=Order.PaymentMethod.COD)
+    payment_method = serializers.ChoiceField(choices=(), default=Order.PaymentMethod.COD)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["payment_method"].choices = [value for value, _ in payment_method_choices()]
 
     def address_data(self):
         return {

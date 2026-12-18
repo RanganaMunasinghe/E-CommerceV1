@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from apps.cart import services as cart_services
 from apps.orders import services
+from apps.orders.delivery import DeliveryUnavailable
 from apps.orders.models import Order
 from apps.orders.serializers import CheckoutSerializer, OrderSerializer
 
@@ -36,6 +37,12 @@ class OrdersView(APIView):
             )
         except services.EmptyCart:
             return _checkout_error("empty_cart", "Your cart is empty.")
+        except DeliveryUnavailable as exc:
+            return _checkout_error(
+                "delivery_unavailable",
+                f"Delivery to {exc.district} is not available.",
+                details={"district": exc.district},
+            )
         except services.ItemsUnavailable as exc:
             return _checkout_error(
                 "items_unavailable",

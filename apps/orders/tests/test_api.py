@@ -1,10 +1,12 @@
+from datetime import timedelta
+
 import pytest
 from django.test import Client
 from django.urls import reverse
 
 from apps.accounts.models import User
 from apps.catalog.tests.helpers import make_category, make_product
-from apps.orders.models import Order
+from apps.orders.models import DeliveryZone, Order
 
 ADDRESS = {
     "full_name": "Nimal Perera",
@@ -54,8 +56,10 @@ def test_signed_in_checkout_via_api_creates_an_order(buyer, product):
     body = response.json()
     assert body["status"] == "PENDING"
     assert body["subtotal"] == "200.00"
-    assert body["total"] == "200.00"
+    assert body["delivery_fee"] == "450.00"  # Kandy's seeded fee
+    assert body["total"] == "650.00"
     assert isinstance(body["total"], str)
+    assert body["payment_url"] is None
     assert len(body["items"]) == 1
 
 
@@ -88,12 +92,41 @@ def test_checkout_via_api_with_an_empty_cart_returns_409(buyer):
 
 
 @pytest.mark.django_db
-def test_checkout_via_api_rejects_payhere_in_this_phase(buyer, product):
+def test_checkout_via_api_accepts_payhere_and_holds_stock_for_30_minutes(buyer, product):
+    client = logged_in_client(buyer)
+    add_to_cart(client, product, 1)
+    payload = dict(ADDRESS, payment_method="PAYHERE")
+    response = client.post(reverse("api-orders"), payload, content_type="application/json")
+    assert response.status_code == 201
+    body = response.json()
+    assert body["payment_method"] == "PAYHERE"
+    assert body["payment_status"] == "UNPAID"
+    assert body["payment_url"] == reverse("payhere_pay", args=[body["order_number"]])
+    order = Order.objects.get(order_number=body["order_number"])
+    assert order.stock_status == Order.StockStatus.HELD
+    assert order.payment_due_at == order.placed_at + timedelta(minutes=30)
+
+
+@pytest.mark.django_db
+def test_checkout_via_api_rejects_payhere_when_it_is_not_configured(buyer, product, settings):
+    settings.PAYHERE_MERCHANT_SECRET = ""
     client = logged_in_client(buyer)
     add_to_cart(client, product, 1)
     payload = dict(ADDRESS, payment_method="PAYHERE")
     response = client.post(reverse("api-orders"), payload, content_type="application/json")
     assert response.status_code == 400
+    assert not Order.objects.exists()
+
+
+@pytest.mark.django_db
+def test_checkout_via_api_refuses_a_district_without_delivery(buyer, product):
+    DeliveryZone.objects.filter(district="Kandy").update(is_active=False)
+    client = logged_in_client(buyer)
+    add_to_cart(client, product, 1)
+    response = client.post(reverse("api-orders"), ADDRESS, content_type="application/json")
+    assert response.status_code == 409
+    assert response.json()["code"] == "delivery_unavailable"
+    assert not Order.objects.exists()
 
 
 # ---- list and detail ----

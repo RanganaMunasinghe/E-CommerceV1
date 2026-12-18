@@ -1,0 +1,78 @@
+{% extends "manage/base_manage.html" %}
+{% load money %}
+{% block title %}Payment {{ payment.payment_id }} · {{ site.site_name }}{% endblock %}
+{% block manage_content %}
+  <h1>Payment {{ payment.payment_id }}</h1>
+  <p class="meta">
+    Status: {{ payment.get_status_display }} &middot;
+    Amount: {{ payment.amount|money:payment.currency }} &middot;
+    Source: {{ payment.get_source_display }}{% if payment.method %} &middot; Method: {{ payment.method }}{% endif %}
+  </p>
+  <p>
+    Review: <strong>{{ payment.get_review_status_display }}</strong>
+    {% if payment.review_reason %}&middot; {{ payment.get_review_reason_display }}{% endif %}
+  </p>
+  {% if payment.decision %}
+    <p class="meta">
+      Decision: {{ payment.get_decision_display }} by {{ payment.decided_by.email|default:"(deleted user)" }}
+      on {{ payment.decided_at|date:"d M Y H:i" }}. Note: {{ payment.decision_note }}
+    </p>
+  {% endif %}
+
+  <h2>Order <a href="{% url 'dashboard_order_detail' order.order_number %}">{{ order.order_number }}</a></h2>
+  <p class="meta">
+    Status: {{ order.status }}{% if order.cancel_reason %} ({{ order.get_cancel_reason_display }}){% endif %} &middot;
+    Payment: {{ order.payment_status }} &middot; Stock: {{ order.stock_status }} &middot;
+    Total: {{ order.total|money:order.currency }} &middot;
+    Pay by: {{ order.payment_due_at|date:"d M Y H:i:s" }}
+  </p>
+
+  <h2>Notifications received</h2>
+  <table class="cart-table">
+    <thead><tr><th>Received (server time)</th><th>Status code</th><th>Amount</th><th>Deliveries</th><th>Outcome</th></tr></thead>
+    <tbody>
+      {% for n in notifications %}
+        <tr>
+          <td>{{ n.received_at|date:"d M Y H:i:s" }}</td>
+          <td>{{ n.status_code }}</td>
+          <td>{{ n.amount|money:n.currency }}</td>
+          <td>{{ n.delivery_count }}</td>
+          <td>{{ n.get_outcome_display|default:"Not processed yet" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="empty">None (found by a Retrieval API lookup).</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if payment.review_status == "FLAGGED" %}
+    {% if is_shop_manager %}
+      <p class="meta">Check this payment in the PayHere merchant portal before deciding. Refunds are arranged there by hand.</p>
+      {% if can_restore %}
+        <h2>Restore the order</h2>
+        <form method="post" action="{% url 'dashboard_payment_restore' payment.pk %}" class="form">
+          {% csrf_token %}
+          <p><label><input type="checkbox" name="payment_verified"> I verified this payment in the PayHere portal.</label></p>
+          <p><label for="restore-note">Note</label> <textarea id="restore-note" name="note" required></textarea></p>
+          <button class="button" type="submit">Restore order (reserve every item again)</button>
+        </form>
+      {% endif %}
+      <h2>Record a decision</h2>
+      <form method="post" action="{% url 'dashboard_payment_decide' payment.pk %}" class="form">
+        {% csrf_token %}
+        <p>
+          <label for="decision">Decision</label>
+          <select id="decision" name="decision">
+            {% for value, label in decisions %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+        </p>
+        <p><label for="decision-note">Note</label> <textarea id="decision-note" name="note" required></textarea></p>
+        <button class="button" type="submit">Record decision</button>
+      </form>
+    {% else %}
+      <p class="meta">Only a Shop Manager can restore an order or record a decision.</p>
+    {% endif %}
+  {% endif %}
+
+  <p><a href="{% url 'dashboard_payment_list' %}">Back to payment review</a></p>
+{% endblock %}

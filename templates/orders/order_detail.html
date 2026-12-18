@@ -15,7 +15,15 @@
       {% endfor %}
     </tbody>
   </table>
-  <p class="cart-subtotal">Total: {{ order.total|money:order.currency }}</p>
+  <p class="cart-subtotal">
+    Subtotal: {{ order.subtotal|money:order.currency }}<br>
+    Delivery: {{ order.delivery_fee|money:order.currency }}<br>
+    <strong>Total: {{ order.total|money:order.currency }}</strong>
+  </p>
+  {% if order.payment_method == "PAYHERE" and order.status == "PENDING" and order.payment_status == "UNPAID" %}
+    <p>Waiting for payment until {{ order.payment_due_at|date:"H:i" }}.
+      <a class="button" href="{% url 'payhere_pay' order.order_number %}">Pay now with PayHere</a></p>
+  {% endif %}
 
   <h2>Shipping address</h2>
   <p>

@@ -44,6 +44,13 @@ class SiteSettings(TimeStampedModel):
         default=5,
         help_text="Products with this many units or fewer are listed as low stock.",
     )
+    free_delivery_threshold = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Orders whose subtotal reaches this amount get free delivery. Empty means never free.",
+    )
     guest_data_retention_days = models.PositiveIntegerField(
         null=True,
         blank=True,

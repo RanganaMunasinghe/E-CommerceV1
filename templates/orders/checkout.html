@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load money %}
+{% load money static %}
 {% block title %}Checkout · {{ site.site_name }}{% endblock %}
 {% block content %}
   <h1>Checkout</h1>
@@ -19,7 +19,15 @@
         {% endfor %}
       </tbody>
     </table>
-    <p class="cart-subtotal">Subtotal: {{ subtotal|money:site.currency }}</p>
+    <p class="cart-subtotal">
+      Subtotal: {{ subtotal|money:site.currency }}<br>
+      Delivery: <span data-delivery-fee>{% if delivery_free %}Free{% else %}choose a district below{% endif %}</span><br>
+      <strong>Total: <span data-order-total>{% if delivery_free %}{{ subtotal|money:site.currency }}{% else %}&mdash;{% endif %}</span></strong>
+    </p>
+    {% if free_delivery_threshold is not None %}
+      <p class="meta">Free delivery on orders of {{ free_delivery_threshold|money:site.currency }} or more.</p>
+    {% endif %}
+    <p class="meta">The final delivery fee is worked out when you place the order.</p>
   </section>
 
   {% if saved_addresses %}
@@ -48,7 +56,19 @@
           {{ field.errors }}
         </p>
       {% endfor %}
+      <p class="meta">Paying with PayHere holds your items for 30 minutes while you pay.</p>
       <button type="submit" class="button">Place order</button>
     </form>
   </section>
+{% endblock %}
+{% block extra_js %}
+  {{ delivery_fees|json_script:"delivery-fees" }}
+  <script>
+    window.CHECKOUT = {
+      subtotal: "{{ subtotal_text }}",
+      currency: "{{ site.currency|escapejs }}",
+      free: {{ delivery_free|yesno:"true,false" }}
+    };
+  </script>
+  <script src="{% static 'js/checkout.js' %}" defer></script>
 {% endblock %}

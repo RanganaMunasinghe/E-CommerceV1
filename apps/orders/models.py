@@ -148,6 +148,26 @@ class OrderItem(models.Model):
         return self.unit_price * self.quantity
 
 
+class DeliveryZone(TimeStampedModel):
+    """The delivery fee for one district. All 25 districts are created by a
+    data migration; an inactive zone means the shop does not deliver there.
+    Lives in orders, not payments, because checkout needs it and orders may
+    not import payments (see docs/ARCHITECTURE.md, "Model ownership")."""
+
+    district = models.CharField(max_length=30, choices=DISTRICT_CHOICES, unique=True)
+    fee = models.DecimalField(**MONEY_FIELD, validators=NON_NEGATIVE, help_text="In the shop currency.")
+    is_active = models.BooleanField(default=True, help_text="Untick to stop delivering to this district.")
+
+    class Meta:
+        ordering = ["district"]
+        constraints = [
+            models.CheckConstraint(condition=Q(fee__gte=0), name="delivery_fee_not_negative"),
+        ]
+
+    def __str__(self):
+        return f"{self.district}: {self.fee}"
+
+
 class StockMovement(models.Model):
     """One change to a product's available stock. Append-only.
 

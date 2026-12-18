@@ -36,6 +36,10 @@
         </tbody>
       </table>
       <p class="cart-subtotal">Subtotal: <span data-cart-subtotal>{{ subtotal|money:site.currency }}</span></p>
+      <p class="meta">
+        Delivery is charged by district and shown at checkout.
+        {% if site.free_delivery_threshold is not None %}Free delivery on orders of {{ site.free_delivery_threshold|money:site.currency }} or more.{% endif %}
+      </p>
       <p><a class="button" href="{% url 'checkout' %}">Proceed to checkout</a></p>
     {% endif %}
     <p class="cart-message" data-cart-message aria-live="polite"></p>
