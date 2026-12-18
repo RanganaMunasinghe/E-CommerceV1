@@ -54,7 +54,10 @@
       <span>&copy; {{ site.site_name }}</span>
       {% if site.contact_email %}<a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>{% endif %}
       {% if site.contact_phone %}<span>{{ site.contact_phone }}</span>{% endif %}
+      <a href="{% url 'privacy_policy' %}">Privacy policy</a>
+      <a href="{% url 'terms' %}">Terms</a>
     </div>
   </footer>
+  {% if show_consent_banner %}{% include "privacy/_consent_banner.html" %}{% endif %}
 </body>
 </html>

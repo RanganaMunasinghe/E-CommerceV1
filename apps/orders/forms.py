@@ -42,6 +42,11 @@ class CheckoutForm(forms.Form):
     district = forms.ChoiceField(choices=DISTRICT_CHOICES)
     payment_method = forms.ChoiceField(choices=(), initial=Order.PaymentMethod.COD, widget=forms.RadioSelect)
     save_address = forms.BooleanField(required=False, help_text="Save this address for next time.")
+    accept_privacy = forms.BooleanField(
+        required=True,
+        label="I have read and agree to the privacy policy and terms",
+        error_messages={"required": "Please agree to the privacy policy and terms to place your order."},
+    )
 
     def __init__(self, *args, user=None, **kwargs):
         self.user = user

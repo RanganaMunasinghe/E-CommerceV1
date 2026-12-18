@@ -2,7 +2,7 @@
 
 A reusable e-commerce website for Sri Lankan shops, built with Django. One codebase is configured for each client shop; it is never copied per client.
 
-> **Project status:** the roadmap is approved (14 December 2026). Phases 1 (foundation), 2 (catalog), 3 (cart and stock reservation), 4 (accounts and orders) and 5 (admin dashboard and API keys) are merged to `main` and tagged `phase-1`, `phase-2`, `phase-3`, `phase-4` and `phase-5`. Phase 6 part A (PayHere payments and delivery fees) is merged to `main` and tagged `phase-6a`; parts B (privacy) and C (security) are not started. The commands below work on `main`.
+> **Project status:** the roadmap is approved (14 December 2026). Phases 1 (foundation), 2 (catalog), 3 (cart and stock reservation), 4 (accounts and orders) and 5 (admin dashboard and API keys) are merged to `main` and tagged `phase-1`, `phase-2`, `phase-3`, `phase-4` and `phase-5`. Phase 6 part A (PayHere payments and delivery fees) is merged to `main` and tagged `phase-6a`; part B (privacy) is on branch `phase-6b-privacy`, not yet merged; part C (security) is not started. The commands below work on `main`.
 
 ## Planned features
 
@@ -55,7 +55,7 @@ A single Django project split into apps: `core`, `catalog`, `cart`, `orders`, `a
 │   ├── cart/                  Carts and cart items
 │   ├── orders/                Addresses, orders, stock movements
 │   ├── payments/              PayHere checkout, webhook, expiry, payment review (Phase 6)
-│   └── privacy/               (Phase 6)
+│   └── privacy/               Consent, data export, account anonymisation, guest-data retention (Phase 6)
 ├── templates/                 Base template and pages
 ├── static/                    CSS and JavaScript
 └── docs/
@@ -141,6 +141,10 @@ PayHere cannot reach `127.0.0.1`, so a real sandbox payment needs a public HTTPS
 #### Delivery fees *(from Phase 6)*
 
 Each of the 25 districts has a delivery fee, created with example values. Change fees, or switch off delivery to a district, in Django admin under *Delivery zones*. Set *Free delivery threshold* in *Site settings* to give free delivery from that subtotal; leave it empty for none.
+
+#### Privacy *(from Phase 6)*
+
+The privacy policy (`/privacy/`) and terms (`/terms/`) are **templates, not legal advice**: edit `templates/privacy/` and have them checked by a qualified person, then bump `POLICY_VERSION` in `apps/privacy/consent.py` so the banner asks again. Customers download their data or delete their account from their account page. Set *Guest data retention days* in *Site settings*, then run `python manage.py anonymise_guest_data` daily (see [docs/operations.md](docs/operations.md)); it does nothing while the value is empty. Fill in [docs/data-inventory.md](docs/data-inventory.md) and [docs/breach-response.md](docs/breach-response.md) for each shop.
 
 ### 5. Set up the database *(from Phase 1)*
 

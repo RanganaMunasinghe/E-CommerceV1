@@ -17,6 +17,7 @@ CHECKOUT_FIELDS = {
     "city": "Kandy",
     "district": "Kandy",
     "payment_method": "COD",
+    "accept_privacy": "on",
 }
 
 

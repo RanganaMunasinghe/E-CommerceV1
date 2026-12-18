@@ -56,6 +56,8 @@
           {{ field.errors }}
         </p>
       {% endfor %}
+      <p class="meta">Read the <a href="{% url 'privacy_policy' %}" target="_blank">privacy policy</a> and
+        <a href="{% url 'terms' %}" target="_blank">terms</a>.</p>
       <p class="meta">Paying with PayHere holds your items for 30 minutes while you pay.</p>
       <button type="submit" class="button">Place order</button>
     </form>

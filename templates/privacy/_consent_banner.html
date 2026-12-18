@@ -1,0 +1,10 @@
+<aside class="consent-banner" aria-label="Cookie consent">
+  <p>We use essential cookies to keep you signed in, remember your cart and protect forms. With your permission we may
+    also use optional cookies. Read our <a href="{% url 'privacy_policy' %}">privacy policy</a>.</p>
+  <form method="post" action="{% url 'banner_consent' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" name="choice" value="accept" class="button">Accept optional cookies</button>
+    <button type="submit" name="choice" value="essential" class="button secondary">Essential only</button>
+  </form>
+</aside>

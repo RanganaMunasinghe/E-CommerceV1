@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Terms and conditions · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Terms and conditions</h1>
+  {% include "privacy/_template_notice.html" %}
+  <p class="meta">Version {{ policy_version }}</p>
+
+  <h2>Orders</h2>
+  <p>Placing an order is an offer to buy. It is accepted when we process it. Prices are in {{ site.currency }} and
+    include the delivery fee shown at checkout.</p>
+
+  <h2>Payment</h2>
+  <p>Pay cash on delivery or online with PayHere. An online order not paid within 30 minutes is cancelled and its items are released.</p>
+
+  <h2>Delivery</h2>
+  <p>{% if site.delivery_info %}{{ site.delivery_info }}{% else %}We deliver to the districts offered at checkout.{% endif %}</p>
+
+  <h2>Cancellations and refunds</h2>
+  <p>You can cancel an order yourself while it is pending. Refunds are arranged by the shop by hand; nothing is refunded automatically.</p>
+
+  <h2>Your data</h2>
+  <p>See our <a href="{% url 'privacy_policy' %}">privacy policy</a>.</p>
+{% endblock %}

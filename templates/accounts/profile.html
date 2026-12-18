@@ -17,5 +17,9 @@
   <p><a href="{% url 'order_history' %}">Your orders</a></p>
   <p><a href="{% url 'address_list' %}">Your saved addresses</a></p>
   <p><a href="{% url 'password_reset' %}">Change your password</a></p>
+
+  <h2>Your privacy</h2>
+  <p><a href="{% url 'download_my_data' %}">Download my data</a> (a JSON file of everything linked to your account)</p>
+  <p><a href="{% url 'delete_my_account' %}">Delete my account</a></p>
   <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="button">Log out</button></form>
 {% endblock %}

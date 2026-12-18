@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Privacy policy · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Privacy policy</h1>
+  {% include "privacy/_template_notice.html" %}
+  <p class="meta">Version {{ policy_version }}</p>
+
+  <h2>Who we are</h2>
+  <p>{{ site.site_name }} runs this online shop{% if site.contact_email %} and can be reached at
+    <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>{% endif %}{% if site.contact_phone %} or {{ site.contact_phone }}{% endif %}.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><strong>Account:</strong> your email address, name and password (stored only as a secure hash).</li>
+    <li><strong>Orders:</strong> the items you buy, prices, delivery address, phone number and, for guests, email address.</li>
+    <li><strong>Payments:</strong> online payments are handled by PayHere. We keep the payment reference, amount and status, never your card details.</li>
+    <li><strong>Consent:</strong> what you agreed to, when, and under which version of this policy.</li>
+    <li><strong>Cookies:</strong> essential cookies keep you signed in, remember your cart and protect forms. We use no optional cookies unless you allow them.</li>
+  </ul>
+
+  <h2>Why we use it</h2>
+  <p>To take, deliver and support your orders, to run your account, to meet our legal and accounting duties,
+    and to keep the shop secure.</p>
+
+  <h2>Who we share it with</h2>
+  <p>Delivery partners (your name, address and phone, to deliver), PayHere (to take online payments) and our hosting
+    provider. We do not sell your personal data.</p>
+
+  <h2>How long we keep it</h2>
+  <p>Order records are kept for accounting. Guest details on finished orders are anonymised after
+    {% if site.guest_data_retention_days %}{{ site.guest_data_retention_days }} days{% else %}a period the shop sets{% endif %}.
+    If you delete your account, your personal details are removed and your orders keep only what accounting needs.</p>
+
+  <h2>Your rights</h2>
+  <p>You can see and download your data, correct it, withdraw consent and delete your account.
+    {% if user.is_authenticated %}Use <a href="{% url 'download_my_data' %}">Download my data</a> or
+    <a href="{% url 'delete_my_account' %}">Delete my account</a>.{% else %}Sign in and open your account page to do this.{% endif %}
+    You may also complain to the Data Protection Authority of Sri Lanka.</p>
+
+  <p><a href="{% url 'terms' %}">Terms and conditions</a></p>
+{% endblock %}

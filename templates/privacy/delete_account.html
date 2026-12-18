@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Delete my account · {{ site.site_name }}{% endblock %}
+{% block content %}
+  <h1>Delete my account</h1>
+  <p>This removes your name, email, saved addresses and the delivery details on your past orders, and you will
+    no longer be able to sign in. Your orders stay in our records with their items and totals only, because the shop
+    must keep them for accounting. <strong>This cannot be undone.</strong></p>
+  <p>You may want to <a href="{% url 'download_my_data' %}">download your data</a> first.</p>
+  <form method="post" class="form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <p>{{ form.password.label_tag }} {{ form.password }} {{ form.password.errors }}</p>
+    <button type="submit" class="button remove">Delete my account</button>
+  </form>
+  <p><a href="{% url 'profile' %}">Cancel</a></p>
+{% endblock %}
