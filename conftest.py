@@ -25,6 +25,17 @@ def _fake_payhere_settings(settings):
 
 
 @pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    """Rate-limit counts live in the cache and every test client shares one
+    IP, so each test starts with empty counts."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.fixture(autouse=True)
 def _reseed_rows_for_transactional_tests(request):
     """A transactional test (the PostgreSQL race tests) empties every table
     when it ends, including rows the data migrations created: the 25

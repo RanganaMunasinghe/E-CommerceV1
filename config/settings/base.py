@@ -171,7 +171,26 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.api.exception_handler",
+    # Trusted proxies in front of the site. 0 = use REMOTE_ADDR and ignore
+    # X-Forwarded-For (a client could fake it to dodge rate limits). Set to 1
+    # behind one proxy that appends the real client address.
+    "NUM_PROXIES": env.int("DJANGO_NUM_PROXIES", default=0),
 }
+
+# Rate limits per client IP (apps/core/throttling.py). DRF rate format:
+# "<number>/<sec|min|hour|day>". A blocked request gets HTTP 429.
+RATE_LIMITS = {
+    "login": "10/min",  # login form submissions
+    "register": "5/hour",  # account creations
+    "password_reset": "5/hour",  # reset-email requests
+    "checkout": "10/min",  # order submissions
+    "cart": "60/min",  # cart API add, update and remove (reading is not limited)
+    "guest_lookup": "10/min",  # order-number-plus-email lookups
+}
+
+# The default cache holds rate-limit counts. In-memory unless CACHE_URL is set,
+# e.g. dbcache://rate_limit_cache (then run createcachetable) or a Redis URL.
+CACHES = {"default": env.cache("CACHE_URL", default="locmemcache://")}
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "ecommerce-django API",

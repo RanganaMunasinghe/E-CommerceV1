@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.cart import services as cart_services
+from apps.core.throttling import rate_limit
 from apps.orders import delivery, services
 from apps.orders.forms import AddressForm, CheckoutForm, GuestOrderLookupForm
 from apps.orders.models import Address, Order
@@ -19,6 +20,7 @@ from apps.privacy import consent
 CONFIRMATION_SESSION_KEY = "just_placed_order_numbers"
 
 
+@rate_limit("checkout")
 def checkout(request):
     cart = cart_services.get_cart(request)
     items = list(cart.items.select_related("product").order_by("id")) if cart else []
@@ -174,6 +176,8 @@ def cancel_order(request, order_number):
     return redirect("order_detail", order_number=order_number)
 
 
+# The lookup is a GET form; only an actual lookup (query given) counts.
+@rate_limit("guest_lookup", methods=("GET",), when=lambda request: bool(request.GET))
 def guest_order_lookup(request):
     order = None
     form = GuestOrderLookupForm(request.GET or None)
