@@ -38,28 +38,28 @@ A single Django project split into apps: `core`, `catalog`, `cart`, `orders`, `a
 
 ```
 .
-â”œâ”€â”€ .github/workflows/ci.yml   Tests on PostgreSQL
-â”œâ”€â”€ .env.example               Template for your settings
-â”œâ”€â”€ .gitignore
-â”œâ”€â”€ CLAUDE.md                  Project rules
-â”œâ”€â”€ README.md
-â”œâ”€â”€ ROADMAP.md
-â”œâ”€â”€ manage.py
-â”œâ”€â”€ pytest.ini
-â”œâ”€â”€ requirements.txt
-â”œâ”€â”€ config/                    Settings (base, dev, prod), URLs, WSGI/ASGI
-â”œâ”€â”€ apps/
-â”‚   â”œâ”€â”€ core/                  Site settings, audit log
-â”‚   â”œâ”€â”€ accounts/              Email-based users
-â”‚   â”œâ”€â”€ catalog/               Categories, products, stock service, seed_demo
-â”‚   â”œâ”€â”€ cart/                  Carts and cart items
-â”‚   â”œâ”€â”€ orders/                Addresses, orders, stock movements
-â”‚   â”œâ”€â”€ payments/              PayHere checkout, webhook, expiry, payment review (Phase 6)
-â”‚   â””â”€â”€ privacy/               Consent, data export, account anonymisation, guest-data retention (Phase 6)
-â”œâ”€â”€ templates/                 Base template and pages
-â”œâ”€â”€ static/                    CSS and JavaScript
-â””â”€â”€ docs/
-    â””â”€â”€ ARCHITECTURE.md
+├── .github/workflows/ci.yml   Tests on PostgreSQL
+├── .env.example               Template for your settings
+├── .gitignore
+├── CLAUDE.md                  Project rules
+├── README.md
+├── ROADMAP.md
+├── manage.py
+├── pytest.ini
+├── requirements.txt
+├── config/                    Settings (base, dev, prod), URLs, WSGI/ASGI
+├── apps/
+│   ├── core/                  Site settings, audit log
+│   ├── accounts/              Email-based users
+│   ├── catalog/               Categories, products, stock service, seed_demo
+│   ├── cart/                  Carts and cart items
+│   ├── orders/                Addresses, orders, stock movements
+│   ├── payments/              PayHere checkout, webhook, expiry, payment review (Phase 6)
+│   └── privacy/               Consent, data export, account anonymisation, guest-data retention (Phase 6)
+├── templates/                 Base template and pages
+├── static/                    CSS and JavaScript
+└── docs/
+    └── ARCHITECTURE.md
 ```
 
 ## Installation on Windows
