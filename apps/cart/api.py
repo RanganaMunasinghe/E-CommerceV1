@@ -12,6 +12,7 @@ from apps.cart import services
 from apps.cart.authentication import CartSessionAuthentication
 from apps.cart.serializers import AddItemSerializer, CartSerializer, UpdateItemSerializer
 from apps.core.models import SiteSettings
+from apps.core.throttling import CartWriteThrottle
 
 
 def _cart_context():
@@ -65,6 +66,7 @@ class CartView(APIView):
 class CartItemsView(APIView):
     authentication_classes = [CartSessionAuthentication]
     permission_classes = [AllowAny]
+    throttle_classes = [CartWriteThrottle]
 
     def post(self, request):
         serializer = AddItemSerializer(data=request.data)
@@ -85,6 +87,7 @@ class CartItemsView(APIView):
 class CartItemDetailView(APIView):
     authentication_classes = [CartSessionAuthentication]
     permission_classes = [AllowAny]
+    throttle_classes = [CartWriteThrottle]
 
     def patch(self, request, item_id):
         serializer = UpdateItemSerializer(data=request.data)

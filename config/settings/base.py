@@ -46,7 +46,35 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.security.ContentSecurityPolicyMiddleware",
 ]
+
+# ---- Security headers (every environment; HTTPS-only settings are in prod.py) ----
+SECURE_CONTENT_TYPE_NOSNIFF = True  # X-Content-Type-Options: nosniff
+# Sends only the origin (never the path, which can hold an order number) to
+# other sites. Not "same-origin": PayHere may check where its checkout form
+# was posted from, and "same-origin" would send it no Referer at all.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+X_FRAME_OPTIONS = "DENY"  # older browsers; modern ones use frame-ancestors below
+
+# Content-Security-Policy, built by apps.core.security. Inline <script> needs
+# the per-request nonce. Inline styles are allowed (the brand colour and a few
+# style attributes); inline style cannot run code.
+CSP_DIRECTIVES = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'"],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": ["'self'", "data:"],
+    "font-src": ["'self'"],
+    "connect-src": ["'self'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "frame-ancestors": ["'none'"],
+    # The PayHere pay page posts its form to PayHere (sandbox and live).
+    "form-action": ["'self'", "https://sandbox.payhere.lk", "https://www.payhere.lk"],
+}
+# True sends Content-Security-Policy-Report-Only instead, to trial a policy change.
+CSP_REPORT_ONLY = env.bool("CSP_REPORT_ONLY", default=False)
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -143,7 +171,26 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.api.exception_handler",
+    # Trusted proxies in front of the site. 0 = use REMOTE_ADDR and ignore
+    # X-Forwarded-For (a client could fake it to dodge rate limits). Set to 1
+    # behind one proxy that appends the real client address.
+    "NUM_PROXIES": env.int("DJANGO_NUM_PROXIES", default=0),
 }
+
+# Rate limits per client IP (apps/core/throttling.py). DRF rate format:
+# "<number>/<sec|min|hour|day>". A blocked request gets HTTP 429.
+RATE_LIMITS = {
+    "login": "10/min",  # login form submissions
+    "register": "5/hour",  # account creations
+    "password_reset": "5/hour",  # reset-email requests
+    "checkout": "10/min",  # order submissions
+    "cart": "60/min",  # cart API add, update and remove (reading is not limited)
+    "guest_lookup": "10/min",  # order-number-plus-email lookups
+}
+
+# The default cache holds rate-limit counts. In-memory unless CACHE_URL is set,
+# e.g. dbcache://rate_limit_cache (then run createcachetable) or a Redis URL.
+CACHES = {"default": env.cache("CACHE_URL", default="locmemcache://")}
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "ecommerce-django API",

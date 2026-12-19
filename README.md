@@ -121,6 +121,9 @@ python -c "import secrets; print(secrets.token_urlsafe(50))"
 | `PAYHERE_APP_ID`, `PAYHERE_APP_SECRET` | PayHere Retrieval API (Phase 6) |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | Mail server (production) |
 | `DEFAULT_FROM_EMAIL` | Sender address on shop email |
+| `DJANGO_BEHIND_HTTPS_PROXY`, `DJANGO_NUM_PROXIES` | Production behind a proxy (Phase 6, see below) |
+| `DJANGO_SECURE_HSTS_SECONDS`, `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `DJANGO_SECURE_HSTS_PRELOAD` | HSTS (production; optional) |
+| `CACHE_URL` | Shared cache for rate limits (production; optional) |
 
 #### Email in production *(from Phase 4)*
 
@@ -145,6 +148,15 @@ Each of the 25 districts has a delivery fee, created with example values. Change
 #### Privacy *(from Phase 6)*
 
 The privacy policy (`/privacy/`) and terms (`/terms/`) are **templates, not legal advice**: edit `templates/privacy/` and have them checked by a qualified person, then bump `POLICY_VERSION` in `apps/privacy/consent.py` so the banner asks again. Customers download their data or delete their account from their account page. Set *Guest data retention days* in *Site settings*, then run `python manage.py anonymise_guest_data` daily (see [docs/operations.md](docs/operations.md)); it does nothing while the value is empty. Fill in [docs/data-inventory.md](docs/data-inventory.md) and [docs/breach-response.md](docs/breach-response.md) for each shop.
+
+#### HTTPS and security in production *(from Phase 6)*
+
+`config.settings.prod` redirects HTTP to HTTPS, sends HSTS (30 days by default), and marks the session and CSRF cookies Secure, HttpOnly and SameSite=Lax. It refuses to start unless `SITE_URL` begins with `https://`, because PayHere's notification would be lost to the HTTP redirect. Development settings stay on plain HTTP.
+
+- **Behind a proxy** (most hosts end HTTPS at a proxy): set `DJANGO_BEHIND_HTTPS_PROXY=True` only if the proxy always sets `X-Forwarded-Proto`; otherwise the site redirects forever. Set `DJANGO_NUM_PROXIES=1` if one proxy adds the real client address to `X-Forwarded-For`, so rate limits count each visitor rather than the proxy. Leave both unset when nothing sits in front of Django.
+- **HSTS:** raise `DJANGO_SECURE_HSTS_SECONDS` (for example to 31536000) once HTTPS is known to work. `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS` and `DJANGO_SECURE_HSTS_PRELOAD` are off by default: turn them on only when every subdomain of the shop's domain serves HTTPS, because browsers remember them and they are hard to undo. `manage.py check --deploy` warns about these two (W005, W021) until you do.
+- **Rate limits:** login, registration, password reset, checkout, cart changes and guest order lookup are limited per IP address (values in `RATE_LIMITS` in `config/settings/base.py`; a blocked request gets HTTP 429). Counts are kept in the cache, which is per process by default. With more than one worker process, set `CACHE_URL=dbcache://rate_limit_cache` and run `python manage.py createcachetable`, or point it at Redis.
+- **Content-Security-Policy:** set by `apps/core/security.py` from `CSP_DIRECTIVES`. Inline `<script>` tags need `nonce="{{ request.csp_nonce }}"`. If product images are served from another domain, add it to `img-src`. Set `CSP_REPORT_ONLY=True` to trial a change without blocking anything.
 
 ### 5. Set up the database *(from Phase 1)*
 

@@ -65,7 +65,7 @@
 {% endblock %}
 {% block extra_js %}
   {{ delivery_fees|json_script:"delivery-fees" }}
-  <script>
+  <script nonce="{{ request.csp_nonce }}">
     window.CHECKOUT = {
       subtotal: "{{ subtotal_text }}",
       currency: "{{ site.currency|escapejs }}",
