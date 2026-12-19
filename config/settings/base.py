@@ -46,7 +46,35 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.security.ContentSecurityPolicyMiddleware",
 ]
+
+# ---- Security headers (every environment; HTTPS-only settings are in prod.py) ----
+SECURE_CONTENT_TYPE_NOSNIFF = True  # X-Content-Type-Options: nosniff
+# Sends only the origin (never the path, which can hold an order number) to
+# other sites. Not "same-origin": PayHere may check where its checkout form
+# was posted from, and "same-origin" would send it no Referer at all.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+X_FRAME_OPTIONS = "DENY"  # older browsers; modern ones use frame-ancestors below
+
+# Content-Security-Policy, built by apps.core.security. Inline <script> needs
+# the per-request nonce. Inline styles are allowed (the brand colour and a few
+# style attributes); inline style cannot run code.
+CSP_DIRECTIVES = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'"],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": ["'self'", "data:"],
+    "font-src": ["'self'"],
+    "connect-src": ["'self'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "frame-ancestors": ["'none'"],
+    # The PayHere pay page posts its form to PayHere (sandbox and live).
+    "form-action": ["'self'", "https://sandbox.payhere.lk", "https://www.payhere.lk"],
+}
+# True sends Content-Security-Policy-Report-Only instead, to trial a policy change.
+CSP_REPORT_ONLY = env.bool("CSP_REPORT_ONLY", default=False)
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"

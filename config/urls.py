@@ -4,13 +4,14 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerSplitView
 from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 
 from apps.cart.api import CartItemDetailView, CartItemsView, CartView
 from apps.catalog.admin_api import AdminLowStockReportView, AdminProductDetailView, AdminProductStockAdjustmentView
 from apps.catalog.api import CategoryViewSet, ProductViewSet
+from apps.core.security import csp_extend
 from apps.orders.admin_api import AdminDailySalesReportView, AdminOrdersView, AdminOrderStatusView
 from apps.orders.api import OrderDetailView, OrdersView
 
@@ -19,12 +20,20 @@ api_v1_router = DefaultRouter()
 api_v1_router.register("categories", CategoryViewSet, basename="category")
 api_v1_router.register("products", ProductViewSet, basename="product")
 
+# Swagger UI loads its files from the jsdelivr CDN. The split view serves its
+# start-up script from this site instead of inline, and only this page's CSP
+# allows the CDN.
+SWAGGER_CDN = "https://cdn.jsdelivr.net"
+swagger_ui = csp_extend(script_src=[SWAGGER_CDN], style_src=[SWAGGER_CDN], img_src=[SWAGGER_CDN])(
+    SpectacularSwaggerSplitView.as_view(url_name="api-schema", permission_classes=[AllowAny])
+)
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/schema/", SpectacularAPIView.as_view(permission_classes=[AllowAny]), name="api-schema"),
     path(
         "api/v1/docs/",
-        SpectacularSwaggerView.as_view(url_name="api-schema", permission_classes=[AllowAny]),
+        swagger_ui,
         name="api-docs",
     ),
     path("api/v1/cart/", CartView.as_view(), name="api-cart"),
